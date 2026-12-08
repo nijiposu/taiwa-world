@@ -23,20 +23,23 @@ const STUN: { urls: string | string[]; username?: string; credential?: string }[
  * キーそのものは画面側には渡さない。
  */
 async function iceServers(env: Env) {
-  if (!env.TURN_KEY_ID || !env.TURN_KEY_API_TOKEN) return { iceServers: STUN, turn: false };
+  // 理由は画面に出しても困らない言葉だけにする（キーそのものは出さない）
+  if (!env.TURN_KEY_ID && !env.TURN_KEY_API_TOKEN) return { iceServers: STUN, turn: false, reason: 'キーが2つとも見つからない' };
+  if (!env.TURN_KEY_ID) return { iceServers: STUN, turn: false, reason: 'TURN_KEY_ID が見つからない' };
+  if (!env.TURN_KEY_API_TOKEN) return { iceServers: STUN, turn: false, reason: 'TURN_KEY_API_TOKEN が見つからない' };
   try {
     const res = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${env.TURN_KEY_ID}/credentials/generate-ice-servers`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${env.TURN_KEY_API_TOKEN}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ ttl: 86400 }),
     });
-    if (!res.ok) throw new Error(String(res.status));
+    if (!res.ok) return { iceServers: STUN, turn: false, reason: `Cloudflare が断った（${res.status}）。キーの値が違うかも` };
     const data = (await res.json()) as { iceServers: { urls: string | string[]; username?: string; credential?: string }[] };
     // ブラウザによっては 53番ポートを止めるので外しておく
     const servers = data.iceServers.map((s) => ({ ...s, urls: (Array.isArray(s.urls) ? s.urls : [s.urls]).filter((u) => !/:53(\?|$)/.test(u)) }));
     return { iceServers: [...STUN, ...servers], turn: true };
   } catch {
-    return { iceServers: STUN, turn: false };
+    return { iceServers: STUN, turn: false, reason: 'Cloudflare につながらなかった' };
   }
 }
 
