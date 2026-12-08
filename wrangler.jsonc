@@ -7,6 +7,8 @@
   "name": "taiwa-world",
   "main": "worker/index.ts",
   "compatibility_date": "2025-11-01",
+  // Cloudflare の画面で入れた変数（TURN のキーなど）を、GitHub からの公開で消さない
+  "keep_vars": true,
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
