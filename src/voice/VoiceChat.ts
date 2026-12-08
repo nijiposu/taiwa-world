@@ -4,7 +4,22 @@ import type { RoomStore } from '../state/store';
 import type { SeatId } from '../state/types';
 
 /** 相手につながる道を探すためのサーバー（STUN）。多くの家庭・スマホ回線はこれで足りる */
-const ICE_SERVERS: RTCIceServer[] = [{ urls: 'stun:stun.cloudflare.com:3478' }, { urls: 'stun:stun.l.google.com:19302' }];
+const STUN_ONLY: RTCIceServer[] = [{ urls: 'stun:stun.cloudflare.com:3478' }, { urls: 'stun:stun.l.google.com:19302' }];
+
+/**
+ * 部屋サーバーから、TURN を含む道案内をもらう（TURN が設定されていれば、厳しい回線でもつながる）。
+ * もらえなければ STUN だけで続ける。
+ */
+async function loadIceServers(): Promise<RTCIceServer[]> {
+  try {
+    const res = await fetch('/api/ice', { cache: 'no-store' });
+    if (!res.ok) return STUN_ONLY;
+    const data = (await res.json()) as { iceServers?: RTCIceServer[] };
+    return data.iceServers?.length ? data.iceServers : STUN_ONLY;
+  } catch {
+    return STUN_ONLY;
+  }
+}
 const SPEAK_LEVEL = 0.035;
 
 /**
@@ -60,6 +75,7 @@ export class VoiceChat {
       return 1;
     }
   })();
+  private iceServers: RTCIceServer[] = STUN_ONLY;
   private snap: VoiceSnapshot = { joined: false, joining: false, muted: false, peers: 0, speaking: [], error: null };
 
   constructor(private store: RoomStore) {
@@ -90,6 +106,8 @@ export class VoiceChat {
     // 音の大きさをはかる仕組みは、押した瞬間（ブラウザが音を許す間）に作っておく
     this.ctx = new AudioContext();
     void this.ctx.resume();
+    // マイクの許可を待つ間に、道案内（TURN）ももらっておく
+    const ice = loadIceServers();
     try {
       this.stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
@@ -102,6 +120,7 @@ export class VoiceChat {
     }
     void this.ctx.resume();
     this.localMeter = this.meter(this.stream);
+    this.iceServers = await ice;
     this.update({ joined: true, joining: false, muted: false });
     track('voice');
     this.store.signal({ type: 'voice-join' });
@@ -208,7 +227,7 @@ export class VoiceChat {
   private peer(id: string): Peer {
     const existing = this.peers.get(id);
     if (existing) return existing;
-    const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+    const pc = new RTCPeerConnection({ iceServers: this.iceServers });
     const audio = new Audio();
     audio.autoplay = true;
     audio.volume = this.volume;

@@ -7,6 +7,37 @@ export interface Env {
   ASSETS: Fetcher;
   ROOMS: DurableObjectNamespace<Room>;
   STATS: DurableObjectNamespace<Stats>;
+  /** Cloudflare TURN（Realtime）のキー。Cloudflare の画面の「Variables and Secrets」に入れる */
+  TURN_KEY_ID?: string;
+  TURN_KEY_API_TOKEN?: string;
+}
+
+const STUN: { urls: string | string[]; username?: string; credential?: string }[] = [
+  { urls: 'stun:stun.cloudflare.com:3478' },
+  { urls: 'stun:stun.l.google.com:19302' },
+];
+
+/**
+ * 声の通話のための道案内（ICE サーバー）を返す。
+ * TURN のキーがあれば、その場限り（24時間）の TURN の合い言葉を Cloudflare に発行してもらう。
+ * キーそのものは画面側には渡さない。
+ */
+async function iceServers(env: Env) {
+  if (!env.TURN_KEY_ID || !env.TURN_KEY_API_TOKEN) return { iceServers: STUN, turn: false };
+  try {
+    const res = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${env.TURN_KEY_ID}/credentials/generate-ice-servers`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${env.TURN_KEY_API_TOKEN}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ttl: 86400 }),
+    });
+    if (!res.ok) throw new Error(String(res.status));
+    const data = (await res.json()) as { iceServers: { urls: string | string[]; username?: string; credential?: string }[] };
+    // ブラウザによっては 53番ポートを止めるので外しておく
+    const servers = data.iceServers.map((s) => ({ ...s, urls: (Array.isArray(s.urls) ? s.urls : [s.urls]).filter((u) => !/:53(\?|$)/.test(u)) }));
+    return { iceServers: [...STUN, ...servers], turn: true };
+  } catch {
+    return { iceServers: STUN, turn: false };
+  }
 }
 
 const clean = (v: unknown) => (typeof v === 'string' ? v.replace(/[^\p{L}\p{N}._:\-/ （）()]/gu, '').slice(0, 40) : '');
@@ -37,6 +68,10 @@ export default {
         /* 壊れた送信は数えない */
       }
       return new Response(null, { status: 204 });
+    }
+    // 声の通話の道案内
+    if (url.pathname === '/api/ice') {
+      return Response.json(await iceServers(env), { headers: { 'cache-control': 'no-store' } });
     }
     // 集計を見るページ
     if (url.pathname === '/api/stats') {
