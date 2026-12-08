@@ -17,7 +17,7 @@ export function Entry({
   online: SeatId[];
   initial: Participant | null;
   /** リンクで席を絞る：'host1' | 'host2' | 'guest'（ゲストはゲスト席だけ） */
-  only?: 'host1' | 'host2' | 'guest' | 'try' | null;
+  only?: 'host1' | 'host2' | 'guest1' | 'guest2' | 'guest' | 'try' | null;
   onEnter: (p: Participant) => void;
 }) {
   const trial = only === 'try';
@@ -26,7 +26,7 @@ export function Entry({
   const firstFree = seats.find((s) => !online.includes(s.seat))?.seat ?? seats[0].seat;
   const [seat, setSeat] = useState<SeatId>(initial && seats.some((s) => s.seat === initial.seat) ? initial.seat : firstFree);
   const info = SEAT_BY_ID[seat];
-  const [name, setName] = useState(initial?.name ?? (only === 'guest' || trial ? '' : state.participants[seat]?.name) ?? info.defaultName);
+  const [name, setName] = useState(initial?.name ?? (only === 'guest' || only === 'guest1' || only === 'guest2' || trial ? '' : state.participants[seat]?.name) ?? info.defaultName);
   const [avatar, setAvatar] = useState(initial?.avatar ?? info.defaultAvatar);
   const [copied, setCopied] = useState(false);
 

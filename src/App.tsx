@@ -46,10 +46,10 @@ function trialRoom() {
   return id;
 }
 
-function seatFromUrl(): 'host1' | 'host2' | 'guest' | 'try' | null {
+function seatFromUrl(): 'host1' | 'host2' | 'guest1' | 'guest2' | 'guest' | 'try' | null {
   if (TRIAL) return 'try';
   const v = new URLSearchParams(location.search).get('seat');
-  return v === 'host1' || v === 'host2' || v === 'guest' ? v : null;
+  return v === 'host1' || v === 'host2' || v === 'guest1' || v === 'guest2' || v === 'guest' ? v : null;
 }
 
 function roomFromUrl() {
