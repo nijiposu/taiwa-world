@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>打ち合わせ文字起こし</title>
+<style>
+  :root {
+    --bg: #f6f4ef; --panel: #fff; --ink: #2b2a27; --sub: #77736b; --line: #e4e0d6;
+    --accent: #c0563b; --accent-ink: #fff; --ok: #3f7d58; --interim: #9a958b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1d1c1a; --panel: #262522; --ink: #ece9e2; --sub: #a29d93; --line: #3a3833; --interim: #7d786f; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.7 "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif; }
+  header { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .bar { max-width: 880px; margin: 0 auto; padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+  h1 { font-size: 17px; margin: 0 12px 0 0; font-weight: 700; }
+  button, select, input[type=text] { font: inherit; font-size: 14px; border: 1px solid var(--line); background: var(--panel);
+    color: var(--ink); border-radius: 8px; padding: 6px 12px; }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--sub); }
+  button:disabled { opacity: .45; cursor: default; }
+  #toggle { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; min-width: 120px; }
+  #toggle.on { background: var(--panel); color: var(--accent); }
+  .status { font-size: 13px; color: var(--sub); display: flex; align-items: center; gap: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--line); }
+  .dot.live { background: var(--accent); animation: pulse 1.2s infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+  .spacer { flex: 1; }
+  label.chk { font-size: 13px; color: var(--sub); display: flex; align-items: center; gap: 4px; }
+  #speaker { width: 9em; }
+  main { max-width: 880px; margin: 0 auto; padding: 16px 16px 120px; }
+  .notice { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; font-size: 14px; color: var(--sub); }
+  .notice strong { color: var(--ink); }
+  .notice ul { margin: 6px 0 0; padding-left: 1.3em; }
+  .error { border-color: var(--accent); color: var(--accent); margin-bottom: 12px; }
+  #log { margin-top: 16px; }
+  .row { display: grid; grid-template-columns: 5.2em 1fr auto; gap: 10px; padding: 6px 0; border-bottom: 1px dashed var(--line); }
+  .row time { color: var(--sub); font-size: 13px; font-variant-numeric: tabular-nums; padding-top: 2px; }
+  .row .who { font-weight: 700; margin-right: .4em; }
+  .row .text { outline: none; white-space: pre-wrap; word-break: break-word; }
+  .row .text:focus { background: color-mix(in srgb, var(--accent) 8%, transparent); border-radius: 4px; }
+  .row .del { visibility: hidden; border: none; background: none; color: var(--sub); padding: 0 4px; font-size: 13px; }
+  .row:hover .del { visibility: visible; }
+  #interim { color: var(--interim); padding: 6px 0 0 calc(5.2em + 10px); min-height: 1.7em; }
+  footer { position: fixed; bottom: 0; left: 0; right: 0; background: var(--bg); border-top: 1px solid var(--line); }
+  footer .bar { font-size: 13px; color: var(--sub); }
+  .toast { position: fixed; bottom: 64px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg);
+    padding: 6px 14px; border-radius: 8px; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>打ち合わせ文字起こし</h1>
+    <button id="toggle">● 文字起こし開始</button>
+    <span class="status"><span class="dot" id="dot"></span><span id="state">停止中</span></span>
+    <span class="spacer"></span>
+    <select id="lang" title="話す言葉">
+      <option value="ja-JP">日本語</option>
+      <option value="en-US">English (US)</option>
+      <option value="en-GB">English (UK)</option>
+      <option value="zh-CN">中文（普通话）</option>
+      <option value="ko-KR">한국어</option>
+    </select>
+    <input id="speaker" type="text" placeholder="話者名（任意）" title="新しい行の頭につく名前。Alt+1〜4 で下の候補に切り替え">
+    <label class="chk" title="マイクの音声も録音して、停止時に保存できるようにします"><input type="checkbox" id="rec"> 録音も残す</label>
+  </div>
+</header>
+
+<main>
+  <div id="err" class="notice error" hidden></div>
+  <div class="notice" id="help">
+    <strong>使い方</strong>：「文字起こし開始」を押してマイクを許可すると、話した言葉が下に流れていきます。止めるまで自動で続けます（途中で途切れても自動で再開）。
+    内容はこのブラウザに自動保存されるので、閉じても消えません。文字は直接クリックして直せます。
+    <ul>
+      <li><strong>相手の声も起こしたいとき</strong>：ヘッドホンではなく<strong>スピーカーで</strong>聞くと、相手の声もマイクに入って起こせます。
+        きれいに取りたい場合は、パソコンの音をマイク入力に回す仕組み（Windows「ステレオミキサー」／Mac「BlackHole」など）を既定のマイクにしてください。</li>
+      <li>Chrome か Edge で開いてください（Safari・Firefox は非対応か不安定です）。音声はブラウザの音声認識サービスに送られて文字になります。</li>
+      <li>Alt+1〜4 で話者名を「自分／相手A／相手B／相手C」に切り替えられます（任意）。</li>
+    </ul>
+  </div>
+  <div id="log"></div>
+  <div id="interim"></div>
+</main>
+
+<footer>
+  <div class="bar">
+    <span id="meta">0 行・0 文字</span>
+    <span class="spacer"></span>
+    <button id="copy">コピー</button>
+    <button id="dlTxt">.txt で保存</button>
+    <button id="dlMd">.md で保存</button>
+    <button id="clear">新しく始める</button>
+  </div>
+</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const STORE = 'meeting-transcript-v1';
+  const $ = (id) => document.getElementById(id);
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  // ---- 保存されている記録 ----
+  let doc = { startedAt: null, lines: [] }; // lines: {t: epoch ms, who, text}
+  try { const s = JSON.parse(localStorage.getItem(STORE)); if (s && Array.isArray(s.lines)) doc = s; } catch {}
+  const save = () => { localStorage.setItem(STORE, JSON.stringify(doc)); updateMeta(); };
+
+  const savedLang = localStorage.getItem(STORE + ':lang');
+  if (savedLang) $('lang').value = savedLang;
+  $('speaker').value = localStorage.getItem(STORE + ':speaker') || '';
+
+  const pad = (n) => String(n).padStart(2, '0');
+  const clock = (ms) => { const d = new Date(ms); return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; };
+
+  function renderRow(line, i) {
+    const row = document.createElement('div');
+    row.className = 'row';
+    const time = document.createElement('time'); time.textContent = clock(line.t);
+    const body = document.createElement('div');
+    if (line.who) { const w = document.createElement('span'); w.className = 'who'; w.textContent = line.who + '：'; body.append(w); }
+    const text = document.createElement('span');
+    text.className = 'text'; text.contentEditable = 'plaintext-only'; text.spellcheck = false; text.textContent = line.text;
+    text.addEventListener('input', () => { line.text = text.textContent; save(); });
+    body.append(text);
+    const del = document.createElement('button'); del.className = 'del'; del.textContent = '削除'; del.title = 'この行を消す';
+    del.addEventListener('click', () => { doc.lines.splice(doc.lines.indexOf(line), 1); save(); renderAll(); });
+    row.append(time, body, del);
+    return row;
+  }
+  function renderAll() {
+    const log = $('log'); log.replaceChildren(...doc.lines.map(renderRow));
+    $('help').hidden = doc.lines.length > 0 && !running;
+  }
+  function updateMeta() {
+    const chars = doc.lines.reduce((n, l) => n + l.text.length, 0);
+    $('meta').textContent = `${doc.lines.length} 行・${chars.toLocaleString()} 文字` +
+      (doc.startedAt ? `（${new Date(doc.startedAt).toLocaleString('ja-JP')} 開始）` : '');
+  }
+  const nearBottom = () => window.innerHeight + window.scrollY >= document.body.scrollHeight - 160;
+  function addLine(text) {
+    text = text.trim(); if (!text) return;
+    const stick = nearBottom();
+    const line = { t: Date.now(), who: $('speaker').value.trim(), text };
+    if (!doc.startedAt) doc.startedAt = line.t;
+    doc.lines.push(line); save();
+    $('log').append(renderRow(line));
+    if (stick) window.scrollTo(0, document.body.scrollHeight);
+  }
+
+  function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 1800); }
+  function showError(msg) { const e = $('err'); e.textContent = msg; e.hidden = !msg; }
+
+  // ---- 音声認識（止めるまで自動で再開し続ける） ----
+  let rec = null, running = false, restartTimer = null, wakeLock = null, backoff = 300;
+
+  function setState(text, live) { $('state').textContent = text; $('dot').classList.toggle('live', !!live); }
+
+  function startRecognition() {
+    rec = new SR();
+    rec.lang = $('lang').value;
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+    rec.onstart = () => { setState('聞き取り中', true); };
+    rec.onresult = (e) => {
+      let interim = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const r = e.results[i];
+        if (r.isFinal) addLine(r[0].transcript); else interim += r[0].transcript;
+      }
+      $('interim').textContent = interim;
+      backoff = 300;
+    };
+    rec.onerror = (e) => {
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+        showError('マイクが使えません。アドレスバーの鍵マークからマイクを「許可」にして、もう一度「開始」を押してください。');
+        stop();
+      } else if (e.error === 'audio-capture') {
+        showError('マイクが見つかりません。マイクがつながっているか、OS の入力設定を確認してください。');
+        stop();
+      } else if (e.error === 'network') {
+        setState('通信が途切れました。再接続中…', false);
+        backoff = Math.min(backoff * 2, 8000);
+      }
+      // no-speech / aborted は onend で自動再開
+    };
+    rec.onend = () => {
+      const left = $('interim').textContent; // 確定前に切れた分も残す
+      if (left) { addLine(left); $('interim').textContent = ''; }
+      if (!running) return;
+      setState('再開中…', false);
+      clearTimeout(restartTimer);
+      const retry = () => { if (!running) return; try { startRecognition(); } catch { restartTimer = setTimeout(retry, 2000); } };
+      restartTimer = setTimeout(retry, backoff);
+    };
+    rec.start();
+  }
+
+  async function start() {
+    if (!SR) { showError('このブラウザは音声認識に対応していません。パソコンの Chrome か Edge で開いてください。'); return; }
+    showError('');
+    running = true;
+    $('toggle').textContent = '■ 停止'; $('toggle').classList.add('on');
+    $('lang').disabled = true; $('rec').disabled = true;
+    $('help').hidden = true;
+    if ($('rec').checked) await startRecorder();
+    try { wakeLock = await navigator.wakeLock?.request('screen'); } catch {}
+    startRecognition();
+  }
+  function stop() {
+    running = false;
+    clearTimeout(restartTimer);
+    try { rec && rec.stop(); } catch {}
+    $('toggle').textContent = '● 文字起こし開始'; $('toggle').classList.remove('on');
+    $('lang').disabled = false; $('rec').disabled = false;
+    setState('停止中', false);
+    try { wakeLock && wakeLock.release(); } catch {} wakeLock = null;
+    stopRecorder();
+  }
+  $('toggle').addEventListener('click', () => running ? stop() : start());
+  document.addEventListener('visibilitychange', async () => {
+    if (running && document.visibilityState === 'visible' && !wakeLock) try { wakeLock = await navigator.wakeLock?.request('screen'); } catch {}
+  });
+
+  // ---- 録音（任意・バックアップ用） ----
+  let recorder = null, chunks = [], recStream = null;
+  async function startRecorder() {
+    try {
+      recStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false } });
+      chunks = [];
+      recorder = new MediaRecorder(recStream);
+      recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+      recorder.onstop = () => {
+        const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
+        const ext = (recorder.mimeType || '').includes('mp4') ? 'm4a' : 'webm';
+        download(blob, `打ち合わせ録音_${stamp()}.${ext}`);
+        recStream.getTracks().forEach((t) => t.stop());
+        recorder = null;
+      };
+      recorder.start(10000);
+    } catch { toast('録音は始められませんでした（文字起こしは続けます）'); }
+  }
+  function stopRecorder() { if (recorder && recorder.state !== 'inactive') recorder.stop(); }
+
+  // ---- 書き出し ----
+  const stamp = () => { const d = new Date(doc.startedAt || Date.now()); return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}`; };
+  function asText() {
+    return doc.lines.map((l) => `[${clock(l.t)}] ${l.who ? l.who + '：' : ''}${l.text}`).join('\n') + '\n';
+  }
+  function asMarkdown() {
+    const head = `# 打ち合わせ文字起こし\n\n- 開始：${doc.startedAt ? new Date(doc.startedAt).toLocaleString('ja-JP') : '-'}\n\n`;
+    return head + doc.lines.map((l) => `- \`${clock(l.t)}\` ${l.who ? '**' + l.who + '**：' : ''}${l.text}`).join('\n') + '\n';
+  }
+  function download(blob, name) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+  $('copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(asText()); toast('コピーしました'); } catch { toast('コピーできませんでした'); }
+  });
+  $('dlTxt').addEventListener('click', () => download(new Blob([asText()], { type: 'text/plain' }), `打ち合わせ文字起こし_${stamp()}.txt`));
+  $('dlMd').addEventListener('click', () => download(new Blob([asMarkdown()], { type: 'text/markdown' }), `打ち合わせ文字起こし_${stamp()}.md`));
+  $('clear').addEventListener('click', () => {
+    if (doc.lines.length && !confirm('いまの記録を消して新しく始めますか？\n（必要なら先に保存してください）')) return;
+    doc = { startedAt: null, lines: [] }; save(); renderAll(); $('help').hidden = false;
+  });
+
+  // ---- 設定 ----
+  $('lang').addEventListener('change', () => localStorage.setItem(STORE + ':lang', $('lang').value));
+  $('speaker').addEventListener('input', () => localStorage.setItem(STORE + ':speaker', $('speaker').value));
+  const presets = ['自分', '相手A', '相手B', '相手C'];
+  document.addEventListener('keydown', (e) => {
+    if (e.altKey && e.key >= '1' && e.key <= '4') {
+      e.preventDefault(); $('speaker').value = presets[+e.key - 1];
+      localStorage.setItem(STORE + ':speaker', $('speaker').value); toast(`話者：${$('speaker').value}`);
+    }
+  });
+  window.addEventListener('beforeunload', (e) => { if (running) { e.preventDefault(); e.returnValue = ''; } });
+
+  if (!SR) showError('このブラウザは音声認識に対応していません。パソコンの Chrome か Edge で開いてください。');
+  renderAll(); updateMeta();
+})();
+</script>
+</body>
+</html>
