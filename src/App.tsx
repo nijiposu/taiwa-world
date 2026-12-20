@@ -26,6 +26,7 @@ import { CampfireScene } from './worlds/CampfireScene';
 import { CoverStage } from './worlds/CoverStage';
 import { VoiceProvider } from './voice/VoiceContext';
 import { VoiceGuide } from './ui/VoiceGuide';
+import { Narration } from './ui/Narration';
 import { WorldStage } from './worlds/WorldStage';
 
 /** イラストが主役のワールドでは、お題カードを右に寄せて絵を隠さない */
@@ -160,6 +161,7 @@ export function App() {
           <ReactionFloat />
           <ReactionBar />
         </div>
+        <Narration />
         {!TRIAL && <VoiceGuide />}
         {panel === 'map' && <WorldAtlas onClose={close} />}
         {panel === 'record' && <RecordSheet onClose={close} />}

@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { sound } from '../audio/sound';
 import { worldAssets } from '../config/assets';
 import { displayName } from '../data/seats';
-import { MIRAI_LINES, MIRAI_WORDS, TORII_FORTUNES, decodeOmikuji, encodeOmikuji } from '../data/torii';
+import { MIRAI_LINES, MIRAI_SCRIPT, MIRAI_WORDS, TORII_FORTUNES, decodeOmikuji, encodeOmikuji, fillName } from '../data/torii';
+import { useGuestNames } from '../ui/Narration';
 import { useActionEffect, useDispatch, useMe, useSession } from '../state/RoomContext';
 import type { SeatId } from '../state/types';
 import { renderOmikujiCard, shareOrDownload } from '../ui/omikujiCard';
@@ -34,6 +35,14 @@ export function ToriiWorld() {
   const [slip, setSlip] = useState<Slip | null>(null);
   const [shaking, setShaking] = useState(false);
   const [saving, setSaving] = useState(false);
+  // ホストが台本から出した、全員に見える未来のセリフ
+  const [shared, setShared] = useState<{ text: string; key: number } | null>(null);
+  const sharedTimer = useRef(0);
+  const [scriptOpen, setScriptOpen] = useState(false);
+  const [freeLine, setFreeLine] = useState('');
+  const [passing, setPassing] = useState(false);
+  const guests = useGuestNames();
+  useEffect(() => () => window.clearTimeout(sharedTimer.current), []);
 
   // だれかがおみくじを引いたら、みんなの画面に同じ紙がひらく
   useActionEffect((action) => {
@@ -47,6 +56,20 @@ export function ToriiWorld() {
         scene?.burst(0.8, 0.55, 20, 40);
         sound.chime(2, undefined, 0.45);
       }, 1100);
+    }
+    if (action.fx === 'mirai' && action.text) {
+      const next = { text: action.text, key: Date.now() };
+      setShared(next);
+      sound.chime(4, undefined, 0.25);
+      // 長いセリフほど、長く出しておく
+      window.clearTimeout(sharedTimer.current);
+      sharedTimer.current = window.setTimeout(() => setShared((cur) => (cur?.key === next.key ? null : cur)), 6000 + action.text.length * 120);
+    }
+    if (action.fx === 'pass') {
+      // 鳥居の奥へ吸いこまれていく（移動はホストの画面から少しあとに起こす）
+      setPassing(true);
+      sound.whoosh();
+      sound.chime(0, undefined, 0.5);
     }
     if (action.fx === 'bell') {
       scene?.burst(0.74, 0.2, 40, 30);
@@ -69,7 +92,16 @@ export function ToriiWorld() {
     if (blob) await shareOrDownload(blob, `おみくじ_${name}.png`);
   };
 
-  const travel = () => dispatch({ type: 'travel', world: 'lantern', at: Date.now() });
+  const say = (text: string) => {
+    const t = fillName(text.trim(), guests).slice(0, 200);
+    if (t) dispatch({ type: 'fx', world: 'torii', fx: 'mirai', text: t });
+  };
+
+  const travel = () => {
+    if (passing) return;
+    dispatch({ type: 'fx', world: 'torii', fx: 'pass' });
+    window.setTimeout(() => dispatch({ type: 'travel', world: 'lantern', at: Date.now() }), 2400);
+  };
 
   const stage = (
     <>
@@ -92,18 +124,26 @@ export function ToriiWorld() {
       aspect={TORII_ASPECT}
       fallback="linear-gradient(#1a0f3a, #6a2240 55%, #1a0c16)"
       stage={stage}
-      stageClass="torii__stage"
+      stageClass={`torii__stage ${passing ? 'is-passing' : ''}`}
       onScene={(s) => {
         s.setSource(0.8, 0.6);
         setScene(s);
       }}
     >
-      {mirai.line && (
-        <p key={mirai.lineKey} className="npc-line npc-line--torii">
+      {shared ? (
+        <p key={shared.key} className="npc-line npc-line--torii is-shared" onClick={() => setShared(null)}>
           <small>巫女・未来</small>
-          {mirai.line}
+          {shared.text}
         </p>
+      ) : (
+        mirai.line && (
+          <p key={mirai.lineKey} className="npc-line npc-line--torii">
+            <small>巫女・未来</small>
+            {mirai.line}
+          </p>
+        )
       )}
+      {passing && <div className="torii-pass" aria-hidden />}
 
       <div className="omikuji omikuji--torii">
         <button className={`omikuji__box ${shaking ? 'is-shaking' : ''}`} onClick={draw} disabled={shaking} aria-label="おみくじを引く">
@@ -131,9 +171,47 @@ export function ToriiWorld() {
       </div>
 
       {me.role === 'host' && (
-        <button className="world-action world-action--torii" onClick={travel}>
-          <span aria-hidden>⛩️</span> 鳥居をくぐる（灯籠祭へ）
-        </button>
+        <>
+          {scriptOpen && (
+            <div className="mirai-script" role="dialog" aria-label="未来の台本">
+              <header>
+                <strong>未来の台本</strong>
+                <small>選ぶと、全員の画面に未来のセリフとして出ます</small>
+              </header>
+              {MIRAI_SCRIPT.map((g) => (
+                <section key={g.scene}>
+                  <h4>{g.scene}</h4>
+                  {g.lines.map((l) => (
+                    <button key={l} className="mirai-script__line" onClick={() => say(l)}>
+                      {fillName(l, guests)}
+                    </button>
+                  ))}
+                </section>
+              ))}
+              <form
+                className="mirai-script__free"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  say(freeLine);
+                  setFreeLine('');
+                }}
+              >
+                <input className="field" value={freeLine} onChange={(e) => setFreeLine(e.target.value)} placeholder="その場でしゃべらせる" maxLength={200} />
+                <button className="btn btn--primary" disabled={!freeLine.trim()}>
+                  言う
+                </button>
+              </form>
+            </div>
+          )}
+          <div className="torii-host">
+            <button className={`chip ${scriptOpen ? 'is-on' : ''}`} onClick={() => setScriptOpen((o) => !o)}>
+              📜 未来の台本
+            </button>
+            <button className="world-action world-action--torii" onClick={travel} disabled={passing}>
+              <span aria-hidden>⛩️</span> 鳥居をくぐる（灯籠祭へ）
+            </button>
+          </div>
+        </>
       )}
     </ImageWorld>
   );
