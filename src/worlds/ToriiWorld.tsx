@@ -115,7 +115,7 @@ export function ToriiWorld() {
             <small>{displayName(participants[slip.seat]?.name, slip.seat)}さんのおみくじ</small>
             <span className="omikuji__fortune">{slip.fortune}</span>
             <span className="omikuji__q">{slip.word}</span>
-            <small>── 巫女・未来より</small>
+            <small>── 奏音のことばより</small>
             <span className="omikuji__actions">
               {(slip.seat === me.seat || me.role === 'host') && (
                 <button className="chip" onClick={save} disabled={saving}>

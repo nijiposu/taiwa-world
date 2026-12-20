@@ -80,7 +80,7 @@ export async function renderOmikujiCard(o: { name: string; fortune: string; word
 
   ctx.fillStyle = '#8a6a50';
   ctx.font = `26px ${serif}`;
-  ctx.fillText('── 巫女・未来より', W / 2, py + ph - 110);
+  ctx.fillText('── 奏音のことばより', W / 2, py + ph - 110);
   ctx.font = `24px ${sans}`;
   ctx.fillText(`${o.name}さんへ　${dateLabel(o.at)}`, W / 2, py + ph - 60);
 
