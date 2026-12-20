@@ -28,18 +28,23 @@ interface Slip {
   key: number;
 }
 
-/** 看板の三か条（絵の中の位置。left/top は中心、%） */
-const RULES = [
-  { left: 25.5, top: 25.8, width: 30, height: 8, title: true },
-  { left: 25.8, top: 43, width: 33, height: 10 },
-  { left: 25.8, top: 60.3, width: 33, height: 10 },
-  { left: 25.8, top: 77.7, width: 33, height: 10 },
+/** 看板の三か条（絵の中の位置。left/top は中心、%）。icon は行の頭の印（桜・ハート・灯籠）の位置 */
+const RULES: { left: number; top: number; width: number; height: number; icon?: [number, number] }[] = [
+  { left: 25.5, top: 25.8, width: 31, height: 8 },
+  { left: 25.8, top: 43, width: 33, height: 10, icon: [11.7, 41] },
+  { left: 25.8, top: 60.3, width: 33, height: 10, icon: [11.7, 58.8] },
+  { left: 25.8, top: 77.7, width: 33, height: 10, icon: [11.7, 77.5] },
 ];
 
-/** しめ縄の上の位置（t は 0..1、絵の中の %） */
-function ropeAt(t: number) {
-  return { left: (1190 + 600 * t) / 20, top: (250 + 118 * Math.sin(Math.PI * t)) / 11.45 };
-}
+/** 看板の上のランプ（絵の中の位置、%） */
+const LAMP: [number, number] = [24.85, 12.6];
+
+/** 移動の幕（WorldStage）が明けきるまでの時間。看板はそのあとで灯す */
+const ARRIVE_MS = 3200;
+
+/** おみくじ掛け（看板と灯籠のあいだに立てる）。結んだおみくじは3本の縄に順に並ぶ */
+const RACK = { left: 49.5, top: 77, width: 10, height: 22 };
+const RACK_ROWS = [34, 58, 82];
 
 /** 風車（くるくる回る） */
 export function Pinwheel({ color, size = 40, spin = true }: { color: string; size?: number; spin?: boolean }) {
@@ -90,7 +95,7 @@ export function ToriiWorld() {
       window.setTimeout(() => {
         setLit(i + 1);
         sound.chime(i % 4, undefined, 0.18);
-      }, 1400 + i * 1100),
+      }, ARRIVE_MS + i * 1300),
     );
     return () => ts.forEach(clearTimeout);
   }, []);
@@ -179,7 +184,7 @@ export function ToriiWorld() {
     if (blob) await shareOrDownload(blob, `${slip.kind === 'kazaguruma' ? '風車' : 'おみくじ'}_${name}.png`);
   };
 
-  // E：引いたおみくじを、しめ縄に結ぶ（みんなの画面に残り、今日の記録にも載る）
+  // E：引いたおみくじを、おみくじ掛けに結ぶ（みんなの画面に残り、今日の記録にも載る）
   const tie = () => {
     if (!slip || slip.kind !== 'omikuji' || tied === slip.key) return;
     const k = keepsake(me.seat, '', 0.12 + Math.random() * 0.76, slip.index);
@@ -213,12 +218,25 @@ export function ToriiWorld() {
       {RULES.map((r, i) => (
         <button
           key={`${i}-${ping?.i === i ? ping.key : 0}`}
-          className={`torii-rule ${r.title ? 'is-title' : ''} ${i < lit ? 'is-lit' : ''} ${ping?.i === i ? 'is-ping' : ''}`}
+          className={`torii-rule ${i < lit ? 'is-lit' : ''} ${ping?.i === i ? 'is-ping' : ''}`}
           style={{ left: `${r.left}%`, top: `${r.top}%`, width: `${r.width}%`, height: `${r.height}%` }}
           onClick={() => dispatch({ type: 'fx', world: 'torii', fx: 'rule', value: i })}
-          aria-label={r.title ? '灯籠祭の三か条' : `三か条の${i}つめ`}
+          aria-label={i === 0 ? '灯籠祭の三か条' : `三か条の${i}つめ`}
         />
       ))}
+      {/* 行の頭の印が、灯ったときにふわっと光る */}
+      {RULES.map((r, i) =>
+        r.icon ? (
+          <span
+            key={`icon-${i}-${ping?.i === i ? ping.key : 0}`}
+            className={`torii-rule__icon ${i < lit ? 'is-lit' : ''} ${ping?.i === i ? 'is-ping' : ''}`}
+            style={{ left: `${r.icon[0]}%`, top: `${r.icon[1]}%` }}
+            aria-hidden
+          />
+        ) : null,
+      )}
+      {/* 看板のランプ：着いたら、ちらちらと灯る */}
+      <span className={`torii-lamp ${lit > 0 ? 'is-on' : ''}`} style={{ left: `${LAMP[0]}%`, top: `${LAMP[1]}%` }} aria-hidden />
       {/* 未来のまわりの灯り（だれかが話していると、聞いているように明るくなる） */}
       <span className={`torii-listen ${talking ? 'is-on' : ''}`} style={{ left: '82%', top: '58%' }} aria-hidden />
       {aizuchi && (
@@ -226,15 +244,31 @@ export function ToriiWorld() {
           {aizuchi.text}
         </span>
       )}
-      {/* しめ縄に結ばれたおみくじ */}
-      {knots.slice(-14).map((k) => {
-        const p = ropeAt(k.x);
-        return (
-          <span key={k.id} className="torii-knot" style={{ left: `${p.left}%`, top: `${p.top}%` }} title={`${TORII_FORTUNES[k.y] ?? ''}：${k.text}`}>
-            <i />
-          </span>
-        );
-      })}
+      {/* おみくじ掛け：結んだおみくじが、縄に順に並ぶ */}
+      <div className="omikuji-rack" style={{ left: `${RACK.left}%`, top: `${RACK.top}%`, width: `${RACK.width}%`, height: `${RACK.height}%` }}>
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+          <path d="M-4 12 L50 2 L104 12 L104 16 L-4 16 Z" fill="#3b2418" />
+          <rect x="6" y="14" width="7" height="86" fill="#4a2c1c" />
+          <rect x="87" y="14" width="7" height="86" fill="#4a2c1c" />
+          {RACK_ROWS.map((y) => (
+            <path key={y} d={`M9 ${y - 4} Q50 ${y + 3} 91 ${y - 4}`} stroke="#c9a46a" strokeWidth="1.6" fill="none" />
+          ))}
+        </svg>
+        {knots.slice(-24).map((k, i) => {
+          const row = i % RACK_ROWS.length;
+          const t = (k.x - 0.12) / 0.76;
+          return (
+            <span
+              key={k.id}
+              className="torii-knot"
+              style={{ left: `${16 + t * 68}%`, top: `${RACK_ROWS[row] - 3 + Math.sin(Math.PI * t) * 3}%` }}
+              title={`${TORII_FORTUNES[k.y] ?? ''}：${k.text}`}
+            >
+              <i />
+            </span>
+          );
+        })}
+      </div>
     </>
   );
 
@@ -301,7 +335,7 @@ export function ToriiWorld() {
             <span className="omikuji__actions">
               {slip.kind === 'omikuji' && slip.seat === me.seat && (
                 <button className="chip" onClick={tie} disabled={tied === slip.key}>
-                  {tied === slip.key ? '結びました' : 'しめ縄に結ぶ'}
+                  {tied === slip.key ? '結びました' : 'おみくじ掛けに結ぶ'}
                 </button>
               )}
               {(slip.seat === me.seat || me.role === 'host') && (

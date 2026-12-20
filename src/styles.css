@@ -1154,18 +1154,32 @@ button:disabled { cursor: default; }
   .mirai-script { right: 12px; bottom: calc(236px + var(--safe-b)); max-height: 44vh; }
 }
 
-/* 鳥居：三か条が一行ずつ灯る（はじめは墨がかかったように暗く、灯ると明るく光る） */
+/* 鳥居：三か条が一行ずつ灯る（ランプが灯り、あたたかい光が左から右へ、文字をなでていく） */
 .torii-rule {
-  position: absolute; transform: translate(-50%, -50%); border: 0; padding: 0; border-radius: 14px; background: transparent;
+  position: absolute; transform: translate(-50%, -50%); border: 0; padding: 0; background: transparent;
+  -webkit-mask-image: radial-gradient(ellipse closest-side, #000 55%, transparent); mask-image: radial-gradient(ellipse closest-side, #000 55%, transparent);
 }
-.torii-rule::before, .torii-rule::after { content: ''; position: absolute; inset: -6%; border-radius: inherit; pointer-events: none; }
-.torii-rule::before { background: rgba(28, 14, 6, 0.62); filter: blur(10px); transition: opacity 1.4s ease; }
-.torii-rule::after { background: radial-gradient(closest-side, rgba(255, 214, 140, 0.55), rgba(255, 190, 110, 0.15) 60%, transparent); opacity: 0; }
-.torii-rule.is-lit::before { opacity: 0; }
-.torii-rule.is-lit::after { animation: rule-glow 2.8s ease-out both; }
-.torii-rule.is-ping::after { animation: rule-glow 2s ease-out both; }
-.torii-rule:hover::after { opacity: 0.35; transition: opacity 0.3s; }
-@keyframes rule-glow { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0.12; } }
+.torii-rule::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; opacity: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 196, 120, 0.6) 46%, rgba(255, 238, 196, 0.9) 50%, rgba(255, 196, 120, 0.6) 54%, transparent 70%);
+  background-size: 300% 100%; background-position: 100% 0;
+}
+.torii-rule.is-lit::after, .torii-rule.is-ping::after { animation: rule-sweep 1.9s cubic-bezier(.4,.1,.4,1) both; }
+@keyframes rule-sweep { 0% { opacity: 0; background-position: 100% 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; background-position: 0% 0; } }
+.torii-rule__icon {
+  position: absolute; width: 6%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255, 220, 150, 0.7), rgba(255, 180, 100, 0.2) 55%, transparent); mix-blend-mode: screen; opacity: 0;
+}
+.torii-rule__icon.is-lit { animation: icon-glow 2.6s ease-out 0.2s both; }
+.torii-rule__icon.is-ping { animation: icon-glow 2s ease-out both; }
+@keyframes icon-glow { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.6); } 30% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); } 100% { opacity: 0.25; transform: translate(-50%, -50%) scale(1); } }
+.torii-lamp {
+  position: absolute; width: 14%; aspect-ratio: 1; transform: translate(-50%, -40%); border-radius: 50%; pointer-events: none; mix-blend-mode: screen;
+  background: radial-gradient(closest-side, rgba(255, 214, 150, 0.55), rgba(255, 170, 90, 0.12) 50%, transparent); opacity: 0;
+}
+.torii-lamp.is-on { animation: lamp-on 1.2s steps(1) both, lamp-breathe 4s ease-in-out 1.2s infinite; }
+@keyframes lamp-on { 0% { opacity: 0.6; } 15% { opacity: 0.1; } 30% { opacity: 0.8; } 45% { opacity: 0.2; } 60%, 100% { opacity: 0.9; } }
+@keyframes lamp-breathe { 0%, 100% { opacity: 0.9; } 50% { opacity: 0.7; } }
 
 /* 鳥居：話を聞く未来 */
 .torii-listen {
@@ -1181,11 +1195,13 @@ button:disabled { cursor: default; }
 }
 @keyframes aizuchi { 0% { opacity: 0; transform: translate(-50%, -20%); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -140%); } }
 
-/* 鳥居：しめ縄に結ばれたおみくじ */
-.torii-knot { position: absolute; transform: translate(-50%, -10%); pointer-events: auto; animation: knot-tie 0.9s cubic-bezier(.2,.9,.3,1.3) both; }
+/* 鳥居：おみくじ掛け */
+.omikuji-rack { position: absolute; transform: translate(-50%, -50%); pointer-events: none; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.55)); }
+.omikuji-rack svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.torii-knot { position: absolute; transform: translate(-50%, 0); pointer-events: auto; animation: knot-tie 0.9s cubic-bezier(.2,.9,.3,1.3) both; }
 .torii-knot i {
-  display: block; width: clamp(6px, 0.7vw, 10px); height: clamp(16px, 1.8vw, 26px); border-radius: 1px;
-  background: linear-gradient(#fbf4e4 0 40%, #b2271d 40% 46%, #fbf4e4 46%); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5), 0 0 10px rgba(255, 230, 190, 0.35);
+  display: block; width: clamp(5px, 0.55vw, 9px); height: clamp(13px, 1.4vw, 22px); border-radius: 1px;
+  background: linear-gradient(#fbf4e4 0 22%, #b2271d 22% 28%, #fbf4e4 28%); box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5), 0 0 8px rgba(255, 230, 190, 0.3);
   transform-origin: 50% 0; animation: knot-sway 4s ease-in-out infinite;
 }
 @keyframes knot-tie { from { opacity: 0; transform: translate(-50%, 40%) scale(0.6); } }
