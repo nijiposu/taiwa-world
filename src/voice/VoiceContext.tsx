@@ -16,7 +16,7 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
   return <VoiceContext.Provider value={voice}>{children}</VoiceContext.Provider>;
 }
 
-const EMPTY: VoiceSnapshot = { joined: false, joining: false, muted: false, peers: 0, speaking: [], error: null };
+const EMPTY: VoiceSnapshot = { joined: false, joining: false, muted: false, peers: 0, speaking: [], error: null, errorKind: null };
 
 export function useVoice() {
   const voice = useContext(VoiceContext);

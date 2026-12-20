@@ -34,7 +34,7 @@ export function Participants() {
         return (
           <div
             key={seat.seat}
-            className={`person ${speaking.includes(seat.seat) ? 'is-speaking' : ''} ${isOnline ? 'is-online' : ''} ${!p ? 'is-empty' : ''} ${waiting >= 0 ? 'is-waiting' : ''}`}
+            className={`person ${speaking.includes(seat.seat) ? 'is-speaking' : ''} ${isOnline ? 'is-online' : ''} ${!p ? 'is-empty' : ''} ${waiting >= 0 ? 'is-waiting' : ''} ${seat.seat === me.seat ? 'is-me' : ''}`}
           >
             <span className="person__avatar" aria-hidden>
               <Avatar value={p?.avatar} />

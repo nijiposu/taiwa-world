@@ -44,6 +44,18 @@ export interface VoiceSnapshot {
   /** いま声を出している席 */
   speaking: SeatId[];
   error: string | null;
+  /** うまくいかなかった理由の種類。案内で「次に何をすればいいか」を出すのに使う */
+  errorKind: VoiceErrorKind | null;
+}
+
+export type VoiceErrorKind = 'unsupported' | 'denied' | 'nomic' | 'busy';
+
+/** getUserMedia の失敗を、利用者にできることの違いで分ける */
+function errorKindOf(e: unknown): VoiceErrorKind {
+  const name = (e as { name?: string })?.name ?? '';
+  if (name === 'NotAllowedError' || name === 'SecurityError') return 'denied';
+  if (name === 'NotFoundError' || name === 'OverconstrainedError') return 'nomic';
+  return 'busy';
 }
 
 interface Peer {
@@ -76,7 +88,7 @@ export class VoiceChat {
     }
   })();
   private iceServers: RTCIceServer[] = STUN_ONLY;
-  private snap: VoiceSnapshot = { joined: false, joining: false, muted: false, peers: 0, speaking: [], error: null };
+  private snap: VoiceSnapshot = { joined: false, joining: false, muted: false, peers: 0, speaking: [], error: null, errorKind: null };
 
   constructor(private store: RoomStore) {
     this.unsubscribe = store.onSignal((from, data) => void this.onSignal(from, data));
@@ -99,10 +111,10 @@ export class VoiceChat {
   async join() {
     if (this.snap.joined || this.snap.joining) return;
     if (!navigator.mediaDevices?.getUserMedia) {
-      this.update({ error: 'このブラウザでは声の通話が使えません' });
+      this.update({ error: 'このブラウザでは声の通話が使えません', errorKind: 'unsupported' });
       return;
     }
-    this.update({ joining: true, error: null });
+    this.update({ joining: true, error: null, errorKind: null });
     // 音の大きさをはかる仕組みは、押した瞬間（ブラウザが音を許す間）に作っておく
     this.ctx = new AudioContext();
     void this.ctx.resume();
@@ -112,10 +124,10 @@ export class VoiceChat {
       this.stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       });
-    } catch {
+    } catch (e) {
       void this.ctx.close();
       this.ctx = null;
-      this.update({ joining: false, error: 'マイクが使えませんでした（ブラウザの許可を確かめてください）' });
+      this.update({ joining: false, error: 'マイクが使えませんでした（ブラウザの許可を確かめてください）', errorKind: errorKindOf(e) });
       return;
     }
     void this.ctx.resume();

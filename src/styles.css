@@ -1083,3 +1083,15 @@ button:disabled { cursor: default; }
 .guide__bubble strong { display: block; font-family: var(--serif); font-size: 17px; margin-bottom: 6px; }
 .guide__bubble p { margin: 0 0 12px; font-size: 14px; line-height: 1.7; }
 .guide__actions { display: flex; justify-content: flex-end; gap: 8px; }
+.guide__hole.is-error { outline-color: var(--danger); box-shadow: 0 0 0 200vmax rgba(4, 3, 8, 0.45); }
+.guide__hole.is-hearing { outline-color: #8cf0aa; box-shadow: 0 0 0 200vmax rgba(4, 3, 8, 0.72), 0 0 24px rgba(140, 240, 170, 0.6); }
+.guide__bubble.is-error { border-color: var(--danger); }
+.guide__meter { display: flex; align-items: center; gap: 8px; font-size: 13px !important; color: rgba(255, 255, 255, 0.6); }
+.guide__meter i { width: 10px; height: 10px; border-radius: 50%; background: rgba(255, 255, 255, 0.25); transition: all 0.2s; }
+.guide__meter.is-on { color: #b8f5c8; }
+.guide__meter.is-on i { background: #8cf0aa; box-shadow: 0 0 10px #8cf0aa; }
+/* スマホでも「声で参加」だけは文字を出す（入るまでの、いちばん大事なボタンなので） */
+@media (max-width: 720px) {
+  .tool--voice .tool__label { display: inline; font-size: 12px; }
+  .tool--voice { padding: 0 10px 0 6px; }
+}
