@@ -81,6 +81,8 @@ export interface SessionState {
   bottles: Keepsake[];
   /** やりたいことが消えた町に持ち寄った「好き」 */
   scraps: Keepsake[];
+  /** ほどきへの鳥居のしめ縄に結んだおみくじ（text はことば、x は縄の位置、y は運勢の番号） */
+  knots: Keepsake[];
   records: Partial<Record<SeatId, PersonalRecord>>;
 }
 
@@ -104,6 +106,7 @@ export type Action =
   | { type: 'setScene'; world: WorldId; scene: string }
   | { type: 'keepBottle'; bottle: Keepsake }
   | { type: 'addScrap'; scrap: Keepsake }
+  | { type: 'tieOmikuji'; knot: Keepsake }
   | { type: 'updateRecord'; seat: SeatId; patch: Partial<PersonalRecord> }
   | { type: 'reset'; at: number }
   /** 状態は変えず、全員の画面で同じ演出だけを起こす（焚き火をつつく、ランタンに触れる など） */

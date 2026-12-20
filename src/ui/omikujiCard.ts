@@ -5,7 +5,7 @@ import { dateLabel, load, wrap } from './recordCard';
  * 鳥居のおみくじを、記念に持ち帰れる縦長の画像（1080×1350）にする。
  * 上に未来と鳥居の絵、下におみくじの紙。LINE で渡しやすい大きさ。
  */
-export async function renderOmikujiCard(o: { name: string; fortune: string; word: string; at: number }): Promise<Blob | null> {
+export async function renderOmikujiCard(o: { name: string; fortune: string; word: string; at: number; label?: string; color?: string }): Promise<Blob | null> {
   const W = 1080;
   const H = 1350;
   const c = document.createElement('canvas');
@@ -67,10 +67,10 @@ export async function renderOmikujiCard(o: { name: string; fortune: string; word
   ctx.textAlign = 'center';
   ctx.fillStyle = '#8a6a50';
   ctx.font = `26px ${sans}`;
-  ctx.fillText('ほどきへの鳥居　おみくじ', W / 2, py + 90);
+  ctx.fillText(o.label ?? 'ほどきへの鳥居　おみくじ', W / 2, py + 90);
 
-  ctx.fillStyle = '#b2271d';
-  ctx.font = `110px ${serif}`;
+  ctx.fillStyle = o.color ?? '#b2271d';
+  ctx.font = `${o.fortune.length > 4 ? 84 : 110}px ${serif}`;
   ctx.fillText(o.fortune, W / 2, py + 230);
 
   ctx.fillStyle = '#3d2316';

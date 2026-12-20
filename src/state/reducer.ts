@@ -25,6 +25,7 @@ export function initialState(roomId: string): SessionState {
     scenes: {},
     bottles: [],
     scraps: [],
+    knots: [],
     records: {},
   };
 }
@@ -84,6 +85,8 @@ export function reduce(state: SessionState, action: Action): SessionState {
       return { ...state, scenes: { ...state.scenes, [action.world]: action.scene } };
     case 'keepBottle':
       return { ...state, bottles: [...state.bottles, action.bottle].slice(-MAX_KEEPSAKES) };
+    case 'tieOmikuji':
+      return { ...state, knots: [...state.knots, action.knot].slice(-MAX_KEEPSAKES) };
     case 'addScrap':
       return { ...state, scraps: [...state.scraps, action.scrap].slice(-MAX_KEEPSAKES) };
     case 'updateRecord': {

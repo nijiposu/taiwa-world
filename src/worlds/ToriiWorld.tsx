@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { sound } from '../audio/sound';
 import { worldAssets } from '../config/assets';
 import { displayName } from '../data/seats';
-import { MIRAI_LINES, MIRAI_SCRIPT, MIRAI_WORDS, TORII_FORTUNES, decodeOmikuji, encodeOmikuji, fillName } from '../data/torii';
+import { AIZUCHI, KAZAGURUMA, MIRAI_LINES, MIRAI_SCRIPT, MIRAI_WORDS, TORII_FORTUNES, decodeOmikuji, encodeOmikuji, fillName } from '../data/torii';
+import { useVoice } from '../voice/VoiceContext';
+import { keepsake } from '../state/actions';
 import { useGuestNames } from '../ui/Narration';
 import { useActionEffect, useDispatch, useMe, useSession } from '../state/RoomContext';
 import type { SeatId } from '../state/types';
@@ -15,11 +17,40 @@ const GATE = worldAssets.torii.scenes?.gate;
 export const TORII_ASPECT = 2000 / 1145;
 
 interface Slip {
+  kind: 'omikuji' | 'kazaguruma';
   seat: SeatId;
   fortune: string;
   word: string;
+  /** 運勢・風車の色の番号 */
+  index: number;
+  color?: string;
   at: number;
   key: number;
+}
+
+/** 看板の三か条（絵の中の位置。left/top は中心、%） */
+const RULES = [
+  { left: 25.5, top: 25.8, width: 30, height: 8, title: true },
+  { left: 25.8, top: 43, width: 33, height: 10 },
+  { left: 25.8, top: 60.3, width: 33, height: 10 },
+  { left: 25.8, top: 77.7, width: 33, height: 10 },
+];
+
+/** しめ縄の上の位置（t は 0..1、絵の中の %） */
+function ropeAt(t: number) {
+  return { left: (1190 + 600 * t) / 20, top: (250 + 118 * Math.sin(Math.PI * t)) / 11.45 };
+}
+
+/** 風車（くるくる回る） */
+export function Pinwheel({ color, size = 40, spin = true }: { color: string; size?: number; spin?: boolean }) {
+  return (
+    <svg className={`pinwheel ${spin ? 'is-spinning' : ''}`} width={size} height={size} viewBox="-20 -20 40 40" aria-hidden>
+      {[0, 90, 180, 270].map((r, i) => (
+        <path key={r} d="M0 0 L0 -18 Q10 -14 10 -4 Z" fill={i % 2 ? color : '#fff4e6'} stroke={color} strokeWidth="1" transform={`rotate(${r})`} />
+      ))}
+      <circle r="2.4" fill="#c99a3c" />
+    </svg>
+  );
 }
 
 /**
@@ -42,7 +73,45 @@ export function ToriiWorld() {
   const [freeLine, setFreeLine] = useState('');
   const [passing, setPassing] = useState(false);
   const guests = useGuestNames();
+  const knots = useSession((s) => s.knots ?? []);
+  const [tied, setTied] = useState<number | null>(null);
+  const [wheelOpen, setWheelOpen] = useState(false);
+  // C：着いたら、三か条が一行ずつ灯る。だれかが触れた行は、みんなの画面で光る
+  const [lit, setLit] = useState(0);
+  const [ping, setPing] = useState<{ i: number; key: number } | null>(null);
+  // D：だれかが話しているあいだ、未来がときどき相づちを打つ
+  const { speaking } = useVoice();
+  const [aizuchi, setAizuchi] = useState<{ text: string; key: number; x: number } | null>(null);
+  const talking = speaking.length > 0;
   useEffect(() => () => window.clearTimeout(sharedTimer.current), []);
+
+  useEffect(() => {
+    const ts = RULES.map((_, i) =>
+      window.setTimeout(() => {
+        setLit(i + 1);
+        sound.chime(i % 4, undefined, 0.18);
+      }, 1400 + i * 1100),
+    );
+    return () => ts.forEach(clearTimeout);
+  }, []);
+
+  useEffect(() => {
+    if (!talking) return;
+    let alive = true;
+    const tick = () => {
+      if (!alive) return;
+      const next = { text: AIZUCHI[Math.floor(Math.random() * AIZUCHI.length)], key: Date.now(), x: 78 + Math.random() * 8 };
+      setAizuchi(next);
+      window.setTimeout(() => setAizuchi((cur) => (cur?.key === next.key ? null : cur)), 1800);
+      timer = window.setTimeout(tick, 3200 + Math.random() * 2600);
+    };
+    // 話しはじめてすぐではなく、少し聞いてから
+    let timer = window.setTimeout(tick, 1600);
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+    };
+  }, [talking]);
 
   // だれかがおみくじを引いたら、みんなの画面に同じ紙がひらく
   useActionEffect((action) => {
@@ -52,10 +121,22 @@ export function ToriiWorld() {
       sound.chime(0, undefined, 0.5);
       window.setTimeout(() => {
         setShaking(false);
-        setSlip({ seat: action.by!, ...decodeOmikuji(action.value!), at: Date.now(), key: Date.now() });
+        setSlip({ kind: 'omikuji', seat: action.by!, ...decodeOmikuji(action.value!), index: Math.floor(action.value! / 100), at: Date.now(), key: Date.now() });
         scene?.burst(0.8, 0.55, 20, 40);
         sound.chime(2, undefined, 0.45);
       }, 1100);
+    }
+    if (action.fx === 'kazaguruma' && action.by && action.value !== undefined) {
+      const c = KAZAGURUMA[Math.floor(action.value / 100)] ?? KAZAGURUMA[0];
+      const word = (MIRAI_WORDS[action.value % 100] ?? MIRAI_WORDS[0]).text;
+      setSlip({ kind: 'kazaguruma', seat: action.by, fortune: c.name, color: c.color, word, index: Math.floor(action.value / 100), at: Date.now(), key: Date.now() });
+      scene?.burst(0.1, 0.7, 30, 40);
+      sound.chime(1, undefined, 0.4);
+      window.setTimeout(() => sound.chime(3, undefined, 0.3), 200);
+    }
+    if (action.fx === 'rule' && action.value !== undefined) {
+      setPing({ i: action.value, key: Date.now() });
+      sound.chime(action.value % 4, undefined, 0.35);
     }
     if (action.fx === 'mirai' && action.text) {
       const next = { text: action.text, key: Date.now() };
@@ -83,13 +164,28 @@ export function ToriiWorld() {
     dispatch({ type: 'fx', world: 'torii', fx: 'omikuji', value, by: me.seat });
   };
 
+  const spinWheel = (i: number) => {
+    setWheelOpen(false);
+    dispatch({ type: 'fx', world: 'torii', fx: 'kazaguruma', value: encodeOmikuji(i, Math.floor(Math.random() * MIRAI_WORDS.length)), by: me.seat });
+  };
+
   const save = async () => {
     if (!slip) return;
     setSaving(true);
     const name = displayName(participants[slip.seat]?.name, slip.seat);
-    const blob = await renderOmikujiCard({ name, fortune: slip.fortune, word: slip.word, at: slip.at });
+    const label = slip.kind === 'kazaguruma' ? 'ほどきへの鳥居　風車' : 'ほどきへの鳥居　おみくじ';
+    const blob = await renderOmikujiCard({ name, fortune: slip.fortune, word: slip.word, at: slip.at, label, color: slip.color });
     setSaving(false);
-    if (blob) await shareOrDownload(blob, `おみくじ_${name}.png`);
+    if (blob) await shareOrDownload(blob, `${slip.kind === 'kazaguruma' ? '風車' : 'おみくじ'}_${name}.png`);
+  };
+
+  // E：引いたおみくじを、しめ縄に結ぶ（みんなの画面に残り、今日の記録にも載る）
+  const tie = () => {
+    if (!slip || slip.kind !== 'omikuji' || tied === slip.key) return;
+    const k = keepsake(me.seat, '', 0.12 + Math.random() * 0.76, slip.index);
+    dispatch({ type: 'tieOmikuji', knot: { ...k, text: slip.word } });
+    setTied(slip.key);
+    sound.chime(2, undefined, 0.4);
   };
 
   const say = (text: string) => {
@@ -108,11 +204,37 @@ export function ToriiWorld() {
       {/* 鳥居の鈴（しめ縄）に触れると、みんなの画面で鳴る */}
       <button
         className="hotspot"
-        style={{ left: '66%', top: '20%', width: '20%', height: '16%' }}
+        style={{ left: '74.5%', top: '27%', width: '30%', height: '14%' }}
         onClick={() => dispatch({ type: 'fx', world: 'torii', fx: 'bell' })}
         aria-label="鳥居のしめ縄に触れる"
       />
-      <button className="hotspot torii-mirai" style={{ left: '76%', top: '36%', width: '14%', height: '60%' }} onClick={mirai.say} aria-label="未来に話しかける" />
+      <button className="hotspot torii-mirai" style={{ left: '82%', top: '66%', width: '14%', height: '60%' }} onClick={mirai.say} aria-label="未来に話しかける" />
+      {/* 三か条：一行ずつ灯る。触れると、みんなの画面でその行が光る */}
+      {RULES.map((r, i) => (
+        <button
+          key={`${i}-${ping?.i === i ? ping.key : 0}`}
+          className={`torii-rule ${r.title ? 'is-title' : ''} ${i < lit ? 'is-lit' : ''} ${ping?.i === i ? 'is-ping' : ''}`}
+          style={{ left: `${r.left}%`, top: `${r.top}%`, width: `${r.width}%`, height: `${r.height}%` }}
+          onClick={() => dispatch({ type: 'fx', world: 'torii', fx: 'rule', value: i })}
+          aria-label={r.title ? '灯籠祭の三か条' : `三か条の${i}つめ`}
+        />
+      ))}
+      {/* 未来のまわりの灯り（だれかが話していると、聞いているように明るくなる） */}
+      <span className={`torii-listen ${talking ? 'is-on' : ''}`} style={{ left: '82%', top: '58%' }} aria-hidden />
+      {aizuchi && (
+        <span key={aizuchi.key} className="torii-aizuchi" style={{ left: `${aizuchi.x}%`, top: '34%' }} aria-hidden>
+          {aizuchi.text}
+        </span>
+      )}
+      {/* しめ縄に結ばれたおみくじ */}
+      {knots.slice(-14).map((k) => {
+        const p = ropeAt(k.x);
+        return (
+          <span key={k.id} className="torii-knot" style={{ left: `${p.left}%`, top: `${p.top}%` }} title={`${TORII_FORTUNES[k.y] ?? ''}：${k.text}`}>
+            <i />
+          </span>
+        );
+      })}
     </>
   );
 
@@ -150,13 +272,38 @@ export function ToriiWorld() {
           <span className="omikuji__stick" aria-hidden />
           <span className="omikuji__label">おみくじ</span>
         </button>
+        <button className={`kazaguruma-btn ${wheelOpen ? 'is-on' : ''}`} onClick={() => setWheelOpen((o) => !o)} aria-label="風車を選ぶ" aria-expanded={wheelOpen}>
+          <Pinwheel color="#e2463a" size={34} />
+          <small>風車</small>
+        </button>
+        {wheelOpen && (
+          <div className="kazaguruma-pick" role="dialog" aria-label="風車を選ぶ">
+            <small>気になる色を、ひとつ</small>
+            <div>
+              {KAZAGURUMA.map((c, i) => (
+                <button key={c.name} onClick={() => spinWheel(i)} aria-label={c.name} title={c.name}>
+                  <Pinwheel color={c.color} size={44} />
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         {slip && (
           <div key={slip.key} className="omikuji__slip" role="status">
-            <small>{displayName(participants[slip.seat]?.name, slip.seat)}さんのおみくじ</small>
-            <span className="omikuji__fortune">{slip.fortune}</span>
+            <small>
+              {displayName(participants[slip.seat]?.name, slip.seat)}さんの{slip.kind === 'kazaguruma' ? '風車' : 'おみくじ'}
+            </small>
+            <span className="omikuji__fortune" style={slip.color ? { color: slip.color } : undefined}>
+              {slip.kind === 'kazaguruma' && <Pinwheel color={slip.color!} size={30} />} {slip.fortune}
+            </span>
             <span className="omikuji__q">{slip.word}</span>
             <small>── 奏音のことばより</small>
             <span className="omikuji__actions">
+              {slip.kind === 'omikuji' && slip.seat === me.seat && (
+                <button className="chip" onClick={tie} disabled={tied === slip.key}>
+                  {tied === slip.key ? '結びました' : 'しめ縄に結ぶ'}
+                </button>
+              )}
               {(slip.seat === me.seat || me.role === 'host') && (
                 <button className="chip" onClick={save} disabled={saving}>
                   {saving ? 'つくっています…' : '記念に保存する'}

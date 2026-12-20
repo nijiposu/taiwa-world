@@ -22,7 +22,7 @@ export function dateLabel(ts: number) {
 export function recordSummary(state: SessionState, seat: SeatId) {
   const rec = state.records[seat] ?? EMPTY_RECORD;
   const worlds = [...new Set(state.visited.map((v) => v.world))];
-  const words = [...state.leaves, ...state.lanterns].filter((k) => k.seat === seat && k.text).map((k) => k.text);
+  const words = [...state.leaves, ...state.lanterns, ...(state.knots ?? [])].filter((k) => k.seat === seat && k.text).map((k) => k.text);
   const sent = REACTIONS.map((r) => ({ ...r, count: state.reactions.filter((e) => e.seat === seat && e.reaction === r.id).length })).filter(
     (r) => r.count > 0,
   );
