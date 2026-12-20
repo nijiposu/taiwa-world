@@ -49,6 +49,13 @@ export const worldAssets: Record<WorldId, WorldAssets> = {
       open: 'assets/campfire/sfx-open.mp3',
     },
   },
+  torii: {
+    // ちえさんの「ほどきへの鳥居」の絵（灯籠祭の三か条と、巫女の未来）
+    thumb: 'assets/torii/torii.webp',
+    scenes: { gate: 'assets/torii/torii.webp' },
+    // 未来の部屋の曲が届くまでは、灯籠祭の曲を流す
+    ambient: 'assets/lantern/ambient.mp3',
+  },
   lantern: {
     // ちえさんの「灯籠祭 −心の旅路−」の絵
     scenes: { festival: 'assets/lantern/festival.webp' },

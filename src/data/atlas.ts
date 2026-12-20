@@ -21,7 +21,7 @@ export interface AtlasRegion {
 
 const ALL_REGIONS: AtlasRegion[] = [
   { id: 'tree', name: '樹のエリア', note: '', x: 800, y: 520, r: 190, color: ['#3f8a5e', '#16402c'], worlds: ['campfire', 'nagori'] },
-  { id: 'wa', name: '倭のエリア', note: '', x: 330, y: 270, r: 150, color: ['#c0584a', '#4a1a26'], worlds: ['lantern'] },
+  { id: 'wa', name: '倭のエリア', note: '', x: 330, y: 270, r: 150, color: ['#c0584a', '#4a1a26'], worlds: ['torii', 'lantern'] },
   { id: 'moon', name: '月のエリア', note: '', x: 800, y: 150, r: 120, color: ['#8c86c8', '#2a2856'], worlds: [], comingSoon: 'ちえさんの作品がここに来る予定です' },
   { id: 'town', name: '町のエリア', note: '', x: 1270, y: 280, r: 150, color: ['#8a6ab8', '#2e2048'], worlds: ['town'] },
   { id: 'water', name: '水のエリア', note: '', x: 330, y: 770, r: 160, color: ['#3a78c0', '#0e2448'], worlds: ['minasoko'] },
@@ -37,7 +37,8 @@ export const ATLAS: AtlasRegion[] = ALL_REGIONS.map((r) => ({ ...r, worlds: r.wo
 export const SPOT_OFFSET: Partial<Record<WorldId, [number, number]>> = {
   campfire: [-110, 80],
   nagori: [120, -20],
-  lantern: [0, 56],
+  torii: [-70, 40],
+  lantern: [70, 70],
   town: [0, 56],
   minasoko: [0, 56],
   bbq: [0, 56],
@@ -48,7 +49,8 @@ export const MAP_IMAGE = 'assets/atlas/map.webp';
 export const MAP_SPOTS: Partial<Record<WorldId, [number, number]>> = {
   campfire: [905, 572],
   nagori: [870, 300],
-  lantern: [305, 196],
+  torii: [330, 290],
+  lantern: [215, 215],
 };
 /** エリア名の札を置く位置（絵の上） */
 export const MAP_LABELS: Record<string, [number, number]> = {

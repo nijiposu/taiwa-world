@@ -18,7 +18,7 @@ export function initialState(roomId: string): SessionState {
     theme: '',
     participants: {},
     reactions: [],
-    reactionCount: { campfire: 0, lantern: 0, nagori: 0, minasoko: 0, bbq: 0, town: 0 },
+    reactionCount: { campfire: 0, torii: 0, lantern: 0, nagori: 0, minasoko: 0, bbq: 0, town: 0 },
     speakQueue: [],
     leaves: [],
     lanterns: [],

@@ -21,6 +21,15 @@ export const WORLDS: Record<WorldId, WorldInfo> = {
     accent: '#f0a35a',
     veil: '#120a06',
   },
+  torii: {
+    id: 'torii',
+    name: 'ほどきへの鳥居',
+    subtitle: '灯籠祭の、ひとつ手前',
+    host: '倭のエリア',
+    description: '灯籠祭へつづく参道の鳥居。狐面の巫女・未来が、あなたの話をゆっくり聞いてくれる。',
+    accent: '#ff7a5c',
+    veil: '#120814',
+  },
   lantern: {
     id: 'lantern',
     name: '灯籠祭',
@@ -68,4 +77,4 @@ export const WORLDS: Record<WorldId, WorldInfo> = {
   },
 };
 
-export const WORLD_ORDER: WorldId[] = ['campfire', 'nagori', 'lantern', 'minasoko', 'bbq', 'town'];
+export const WORLD_ORDER: WorldId[] = ['campfire', 'nagori', 'torii', 'lantern', 'minasoko', 'bbq', 'town'];

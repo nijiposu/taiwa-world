@@ -11,9 +11,11 @@ import { FestivalWorld as LanternWorld } from './FestivalWorld';
 import { MinasokoWorld } from './MinasokoWorld';
 import { VillageWorld } from './VillageWorld';
 import { TownWorld } from './TownWorld';
+import { ToriiWorld } from './ToriiWorld';
 
 const VIEWS: Record<WorldId, () => JSX.Element> = {
   campfire: CampfireWorld,
+  torii: ToriiWorld,
   lantern: LanternWorld,
   nagori: VillageWorld,
   minasoko: MinasokoWorld,

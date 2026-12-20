@@ -1052,3 +1052,34 @@ button:disabled { cursor: default; }
   .toast-mug { width: 4.5%; }
 }
 .entry__trial { margin: 8px 0 4px; padding: 10px 14px; border-radius: 12px; font-size: 13px; line-height: 1.7; color: #ffe8c4; background: rgba(243, 176, 107, 0.12); border: 1px solid rgba(243, 176, 107, 0.35); }
+
+/* ほどきへの鳥居 */
+.torii-mirai { border-radius: 30% 30% 10% 10%; }
+.npc-line--torii { left: auto; right: 6%; top: 18%; transform: none; }
+.omikuji--torii { left: 3%; z-index: 2; }
+.omikuji--torii .omikuji__slip { bottom: -10px; width: min(300px, 70vw); }
+.omikuji__actions { display: flex; gap: 8px; margin-top: 4px; }
+.omikuji__slip .chip { color: #3d2316; border-color: rgba(61, 35, 22, 0.3); }
+.omikuji__slip .chip:hover:not(:disabled) { background: rgba(178, 39, 29, 0.08); }
+.world-action--torii { animation-name: soft-pulse; }
+@media (max-width: 640px) {
+  .npc-line--torii { right: 16px; left: 16px; top: 72px; }
+}
+
+/* はじめての人への案内（声で参加 → ボタンの紹介） */
+.guide { position: fixed; inset: 0; z-index: 40; pointer-events: none; animation: fade 0.4s ease both; }
+.guide__dim { position: absolute; inset: 0; background: rgba(4, 3, 8, 0.72); }
+.guide__hole {
+  position: fixed; border-radius: 16px; box-shadow: 0 0 0 200vmax rgba(4, 3, 8, 0.72);
+  outline: 2px solid rgba(255, 220, 170, 0.7); transition: all 0.35s cubic-bezier(.3,.7,.3,1);
+}
+.guide__hole.is-voice { animation: guide-pulse 1.8s ease-in-out infinite; }
+@keyframes guide-pulse { 50% { outline-color: rgba(255, 220, 170, 0.15); outline-offset: 6px; } }
+.guide__bubble {
+  position: fixed; width: 320px; max-width: calc(100vw - 32px); padding: 16px 18px; border-radius: 16px;
+  background: var(--glass-strong); border: 1px solid var(--line-strong); box-shadow: var(--shadow);
+  pointer-events: auto; animation: rise 0.4s ease both;
+}
+.guide__bubble strong { display: block; font-family: var(--serif); font-size: 17px; margin-bottom: 6px; }
+.guide__bubble p { margin: 0 0 12px; font-size: 14px; line-height: 1.7; }
+.guide__actions { display: flex; justify-content: flex-end; gap: 8px; }

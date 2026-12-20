@@ -10,7 +10,7 @@ import type { SeatId, SessionState, WorldId } from '../state/types';
 export function worldPicture(world: WorldId): string | undefined {
   const a = worldAssets[world];
   const s = a.scenes ?? {};
-  return s.hiroba ?? s.village ?? s.festival ?? s.entrance ?? s.plaza ?? a.thumb;
+  return s.hiroba ?? s.village ?? s.festival ?? s.gate ?? s.entrance ?? s.plaza ?? a.thumb;
 }
 
 export function dateLabel(ts: number) {
@@ -38,7 +38,7 @@ export function recordSummary(state: SessionState, seat: SeatId) {
   };
 }
 
-function load(src: string) {
+export function load(src: string) {
   return new Promise<HTMLImageElement | null>((resolve) => {
     const img = new Image();
     img.onload = () => resolve(img);
@@ -48,7 +48,7 @@ function load(src: string) {
 }
 
 /** 文字を幅に合わせて折り返す（日本語なので1文字ずつ） */
-function wrap(ctx: CanvasRenderingContext2D, text: string, width: number, maxLines: number) {
+export function wrap(ctx: CanvasRenderingContext2D, text: string, width: number, maxLines: number) {
   const lines: string[] = [];
   for (const para of text.split('\n')) {
     let line = '';

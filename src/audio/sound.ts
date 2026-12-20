@@ -18,8 +18,8 @@ class SoundEngine {
   private bgm: HTMLAudioElement | null = null;
   enabled = readPref();
   /** BGM と効果音の音量（0..1）。人ごとに覚えておく */
-  musicVolume = readNum('taiwa:vol:music', 0.8);
-  sfxVolume = readNum('taiwa:vol:sfx', 0.8);
+  musicVolume = readNum('taiwa:vol:music', 0.1);
+  sfxVolume = readNum('taiwa:vol:sfx', 0.1);
 
   setMusicVolume(v: number) {
     this.musicVolume = v;
