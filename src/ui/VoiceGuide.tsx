@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { safeStorage } from '../state/util';
 import { useVoice } from '../voice/VoiceContext';
 
-const SEEN_KEY = 'taiwa:guide:v1';
+const SEEN_KEY = 'taiwa:guide:v2';
 
 interface Step {
   /** 照らす場所（CSS セレクタ） */
@@ -29,16 +29,17 @@ const VOICE_STEP: Step = {
  * 声で入ったら、ほかのボタンを1つずつ短く紹介する。そのブラウザで最初の1回だけ。
  */
 export function VoiceGuide() {
-  const { voice, joined } = useVoice();
+  const { joined } = useVoice();
   const [done, setDone] = useState(() => safeStorage.get('local', SEEN_KEY) === '1');
   const [tour, setTour] = useState(-1);
   const [rect, setRect] = useState<DOMRect | null>(null);
 
-  // 声で入ったら（声が使えない画面ならすぐに）、紹介へ進む
+  // 声で入ったら、紹介へ進む。
+  // （声の機能は入室直後の一瞬だけ準備中なので、それを「声が使えない」と取りちがえない）
   useEffect(() => {
     if (done) return;
-    if ((joined || !voice) && tour < 0) setTour(0);
-  }, [joined, voice, done, tour]);
+    if (joined && tour < 0) setTour(0);
+  }, [joined, done, tour]);
 
   const step = done ? null : tour >= 0 ? TOUR[tour] : VOICE_STEP;
 
