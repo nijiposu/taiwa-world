@@ -1,5 +1,6 @@
 import type { ReactionId } from '../state/types';
 import { assetUrl } from '../config/assets';
+import { sound } from '../audio/sound';
 import { coverPoint, coverRect } from '../engine/cover';
 import { Scene, flicker, rand, stepParticles, type Particle } from '../engine/Scene';
 import { PLATE_H, PLATE_W, buildLanterns, type MovingLantern } from './FestivalLanterns';
@@ -301,6 +302,13 @@ export class FestivalScene extends Scene {
   }
 
   private trainSmoke: Particle[] = [];
+  private trainSound: (() => void) | null = null;
+
+  destroy() {
+    this.trainSound?.();
+    this.trainSound = null;
+    super.destroy();
+  }
   private trainImg: HTMLImageElement | null = (() => {
     const img = new Image();
     img.onload = () => (this.trainImg = img);
@@ -317,6 +325,9 @@ export class FestivalScene extends Scene {
     const s = this.s;
     const phase = clockFor(TRAIN_PERIOD, 60_000) / 1000;
     const running = phase < TRAIN_SECONDS;
+    // 走りはじめたら汽車の音。途中から入った人にも、残りの分だけ聞こえる
+    if (running && !this.trainSound && TRAIN_SECONDS - phase > 4) this.trainSound = sound.train(TRAIN_SECONDS, phase);
+    if (!running && this.trainSound) this.trainSound = null;
     const dt = 1 / 60;
     // 道すじ：左の地平線あたりから、天の川を斜めにのぼる
     const path = (e: number) => {

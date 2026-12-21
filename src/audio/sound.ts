@@ -275,6 +275,109 @@ class SoundEngine {
     src.start(t);
   }
 
+  /**
+   * 銀河鉄道の汽車の音。汽笛を鳴らして、シュッシュッと遠くから近づき、また遠ざかる。
+   * seconds は走る長さ、elapsed は途中から聞き始めるときの経過秒。止める関数を返す。
+   */
+  train(seconds: number, elapsed = 0): () => void {
+    if (!this.enabled || !this.ensure() || !this.master) return () => undefined;
+    const ctx = this.ctx!;
+    const t0 = ctx.currentTime + 0.05 - elapsed;
+    const end = t0 + seconds;
+    const now = ctx.currentTime + 0.05;
+    const out = ctx.createGain();
+    const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+    // 近づいて、遠ざかる
+    const env = (t: number) => {
+      const k = (t - t0) / seconds;
+      return Math.max(0.0001, Math.sin(Math.PI * Math.min(1, Math.max(0, k * 0.85 + 0.08))) * 0.9);
+    };
+    out.gain.setValueAtTime(0.0001, now);
+    for (let t = Math.max(now, t0); t <= end; t += 0.5) out.gain.linearRampToValueAtTime(env(t), t);
+    out.gain.linearRampToValueAtTime(0.0001, end + 0.5);
+    if (pan) {
+      pan.pan.setValueAtTime(-0.7 + 1.4 * Math.max(0, (now - t0) / seconds), now);
+      pan.pan.linearRampToValueAtTime(0.7, end);
+      out.connect(pan).connect(this.master);
+    } else out.connect(this.master);
+    const nodes: AudioScheduledSourceNode[] = [];
+    const noise = this.noise(ctx, 1);
+    const burst = (t: number, freq: number, q: number, vol: number, len: number) => {
+      const src = ctx.createBufferSource();
+      src.buffer = noise;
+      const f = ctx.createBiquadFilter();
+      f.type = 'bandpass';
+      f.frequency.value = freq;
+      f.Q.value = q;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      src.connect(f).connect(g).connect(out);
+      src.start(t, Math.random() * 0.5, len + 0.05);
+      nodes.push(src);
+    };
+    // 汽笛（ポーッ）：最初と、半ばあたりで
+    const whistle = (t: number, len: number, vol: number) => {
+      if (t < now) return;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.15);
+      g.gain.setValueAtTime(vol, t + len - 0.3);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      const f = ctx.createBiquadFilter();
+      f.type = 'lowpass';
+      f.frequency.value = 2200;
+      f.connect(g).connect(out);
+      for (const [hz, type] of [[587, 'triangle'], [740, 'triangle'], [880, 'sine']] as const) {
+        const o = ctx.createOscillator();
+        o.type = type;
+        o.frequency.setValueAtTime(hz * 0.97, t);
+        o.frequency.linearRampToValueAtTime(hz, t + 0.25);
+        const og = ctx.createGain();
+        og.gain.value = 0.33;
+        o.connect(og).connect(f);
+        o.start(t);
+        o.stop(t + len + 0.05);
+        nodes.push(o);
+      }
+    };
+    whistle(t0 + 0.3, 1.6, 0.12);
+    whistle(t0 + seconds * 0.55, 0.7, 0.08);
+    whistle(t0 + seconds * 0.55 + 0.9, 1.1, 0.08);
+    // シュッシュッ（はじめはゆっくり、だんだん速く）
+    let t = t0 + 1.2;
+    let i = 0;
+    while (t < end - 0.3) {
+      const k = Math.min(1, (t - t0) / 8);
+      if (t >= now) burst(t, i % 2 ? 1400 : 950, 0.9, i % 4 === 0 ? 0.22 : 0.13, 0.22 - 0.08 * k);
+      t += 0.55 - 0.3 * k;
+      i++;
+    }
+    // ガタン、ゴトン
+    for (let r = t0 + 2; r < end - 0.5; r += 1.15) {
+      if (r < now) continue;
+      burst(r, 180, 1.5, 0.3, 0.12);
+      burst(r + 0.16, 140, 1.5, 0.25, 0.12);
+    }
+    let stopped = false;
+    return () => {
+      if (stopped) return;
+      stopped = true;
+      const s = ctx.currentTime;
+      out.gain.cancelScheduledValues(s);
+      out.gain.setValueAtTime(out.gain.value, s);
+      out.gain.linearRampToValueAtTime(0.0001, s + 0.6);
+      for (const n of nodes) {
+        try {
+          n.stop(s + 0.7);
+        } catch {
+          /* もう止まっている */
+        }
+      }
+    };
+  }
+
   /** 移動のときの、すっと吸い込まれる音 */
   whoosh() {
     if (!this.enabled || !this.ensure() || !this.master) return;
