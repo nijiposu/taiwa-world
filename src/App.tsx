@@ -110,7 +110,12 @@ export function App() {
 
   const enter = (p: Participant, fromClick = false) => {
     // 入室ボタンを押した瞬間から、焚き火の音を鳴らす（音はいつでも消せる）
-    if (fromClick && !sound.enabled) sound.setEnabled(true);
+    // 音が鳴らせない環境（アプリの中のブラウザなど）でも、入室は止めない
+    try {
+      if (fromClick && !sound.enabled) sound.setEnabled(true);
+    } catch {
+      /* 音なしで入る */
+    }
     safeStorage.set('session', `taiwa:me:${roomId}`, JSON.stringify(p));
     store.setSeat(p.seat);
     store.dispatch({ type: 'join', participant: p });
