@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { sound } from '../audio/sound';
+import { getPan, setPan } from '../engine/cover';
 import { assetUrl, worldAssets } from '../config/assets';
 import { WORLDS } from '../data/worlds';
 import { worldPicture } from '../ui/recordCard';
@@ -23,6 +24,15 @@ const VIEWS: Record<WorldId, () => JSX.Element> = {
   town: TownWorld,
 };
 
+/** 縦長の画面で最初に見せる位置（0 = 絵の左端 … 1 = 右端）。主役がまん中にいない絵だけ書く */
+const FOCUS: Partial<Record<WorldId, number>> = { torii: 0.8 };
+
+/** 絵の左右が、画面からどれだけはみ出しているか（px） */
+function overflowOf(stage: HTMLElement) {
+  const box = stage.querySelector<HTMLElement>('.cover__box');
+  return box ? box.offsetWidth - stage.clientWidth : 0;
+}
+
 const FADE_OUT = 900;
 const HOLD = 1600;
 
@@ -39,9 +49,55 @@ export function WorldStage() {
   const [target, setTarget] = useState<WorldId>(world);
   const timers = useRef<number[]>([]);
 
+  const stageRef = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ x: number; y: number; pan: number; overflow: number; moved: boolean } | null>(null);
+  const [hint, setHint] = useState(false);
+
   useEffect(() => {
     sound.setWorld(shown);
+    setPan(FOCUS[shown] ?? 0.5);
+    // 縦長で絵が大きくはみ出すときだけ、「左右に見渡せる」と知らせる
+    const t1 = window.setTimeout(() => {
+      const el = stageRef.current;
+      if (el && overflowOf(el) > el.clientWidth * 0.4) setHint(true);
+    }, FADE_OUT + HOLD + 1400);
+    const t2 = window.setTimeout(() => setHint(false), FADE_OUT + HOLD + 6400);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      setHint(false);
+    };
   }, [shown]);
+
+  // 指（またはマウス）で左右にドラッグすると、絵を見渡せる。少し動かしただけならふつうのタップ
+  const onPointerDown = (e: React.PointerEvent) => {
+    const el = stageRef.current;
+    if (!el || !e.isPrimary) return;
+    const overflow = overflowOf(el);
+    if (overflow < 20) return;
+    drag.current = { x: e.clientX, y: e.clientY, pan: getPan(), overflow, moved: false };
+  };
+  const onPointerMove = (e: React.PointerEvent) => {
+    const d = drag.current;
+    if (!d) return;
+    const dx = e.clientX - d.x;
+    if (!d.moved && (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(e.clientY - d.y))) return;
+    d.moved = true;
+    setHint(false);
+    setPan(d.pan - dx / d.overflow);
+  };
+  const onPointerUp = () => {
+    const d = drag.current;
+    drag.current = null;
+    if (!d?.moved) return;
+    // 見渡したあとの指を離した瞬間は、ボタンを押したことにしない
+    const swallow = (ev: Event) => {
+      ev.stopPropagation();
+      ev.preventDefault();
+    };
+    window.addEventListener('click', swallow, { capture: true, once: true });
+    window.setTimeout(() => window.removeEventListener('click', swallow, { capture: true }), 50);
+  };
 
   useEffect(() => {
     if (world === shown && phase === 'idle') return;
@@ -65,8 +121,20 @@ export function WorldStage() {
   const logo = worldAssets[target].logo;
 
   return (
-    <div className="stage">
+    <div
+      ref={stageRef}
+      className="stage"
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={() => (drag.current = null)}
+    >
       <View key={shown} />
+      {hint && (
+        <div className="pan-hint" aria-hidden>
+          <span>←</span> 左右にスワイプして、見渡せます <span>→</span>
+        </div>
+      )}
       <div
         className={`veil veil--${phase}`}
         style={{ ['--veil' as string]: info.veil, ['--accent' as string]: info.accent }}

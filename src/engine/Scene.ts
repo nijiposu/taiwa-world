@@ -1,3 +1,4 @@
+import { onPan } from './cover';
 /**
  * キャンバス演出の土台。
  * - 端末のピクセル比に合わせたリサイズ
@@ -19,6 +20,8 @@ export abstract class Scene {
   private last = 0;
   private running = false;
   private observer: ResizeObserver;
+  private offPan: () => void;
+  private panQueued = false;
 
   constructor(protected canvas: HTMLCanvasElement) {
     const ctx = canvas.getContext('2d');
@@ -26,6 +29,16 @@ export abstract class Scene {
     this.ctx = ctx;
     this.reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     this.observer = new ResizeObserver(() => this.resize());
+    // 縦長の画面で絵を見渡したら、絵の座標で置いたもの（背景・灯り）を描き直す
+    this.offPan = onPan(() => {
+      if (this.panQueued) return;
+      this.panQueued = true;
+      requestAnimationFrame(() => {
+        this.panQueued = false;
+        this.layout();
+        this.renderBackdrop();
+      });
+    });
     this.observer.observe(canvas);
     document.addEventListener('visibilitychange', this.onVisibility);
   }
@@ -52,6 +65,7 @@ export abstract class Scene {
     this.running = false;
     cancelAnimationFrame(this.raf);
     this.observer.disconnect();
+    this.offPan();
     document.removeEventListener('visibilitychange', this.onVisibility);
   }
 

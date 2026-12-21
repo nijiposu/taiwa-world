@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { assetUrl } from '../config/assets';
-import { coverRect } from '../engine/cover';
+import { coverRect, onPan } from '../engine/cover';
 
 /**
  * イラストを画面いっぱいに敷き（cover）、その絵の座標系で子要素を置ける舞台。
@@ -27,12 +27,17 @@ export function CoverStage({
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => {
+    const layout = () => {
       const r = coverRect(el.clientWidth, el.clientHeight, aspect);
       setBox({ left: r.x, top: r.y, width: r.w, height: r.h });
-    });
+    };
+    const ro = new ResizeObserver(layout);
     ro.observe(el);
-    return () => ro.disconnect();
+    const off = onPan(layout);
+    return () => {
+      ro.disconnect();
+      off();
+    };
   }, [aspect]);
 
   return (

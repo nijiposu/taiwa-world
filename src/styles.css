@@ -1228,3 +1228,68 @@ button:disabled { cursor: default; }
 @media (max-width: 720px) {
   .omikuji--torii .omikuji__slip { left: 0; bottom: 120px; }
 }
+
+/* 縦長の画面：絵を左右に見渡す */
+.stage { touch-action: pan-y; }
+.pan-hint {
+  position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); z-index: 5; pointer-events: none;
+  padding: 10px 18px; border-radius: 999px; background: rgba(10, 8, 18, 0.72); border: 1px solid var(--line-strong);
+  font-size: 13px; letter-spacing: 0.06em; white-space: nowrap; backdrop-filter: blur(8px); animation: fade 0.5s ease both;
+}
+.pan-hint span { display: inline-block; animation: pan-nudge 1.4s ease-in-out infinite; }
+.pan-hint span:last-child { animation-direction: reverse; }
+@keyframes pan-nudge { 50% { transform: translateX(-5px); } }
+
+/* 縦のスマホ：上のバーで、場所の名前が時計やボタンに重ならないように */
+@media (max-width: 720px) {
+  .topbar__place { flex: 1 1 0; min-width: 0; }
+  .topbar__world { display: block; overflow: hidden; text-overflow: ellipsis; font-size: 13px; letter-spacing: 0.04em; }
+  .topbar__world small, .topbar__theme, .work-link--bar { display: none; }
+  .tool--voice .tool__label { white-space: nowrap; }
+  .topbar__tools { gap: 4px; flex: none; }
+  .timer { flex: none; }
+}
+@media (max-width: 420px) {
+  .timer { display: none; }
+}
+
+/* 横にしたスマホ（高さが低い画面）：ボタンやリアクションを小さく */
+@media (max-height: 500px) and (orientation: landscape) {
+  .topbar { height: 44px; padding: 0 10px; gap: 8px; }
+  .topbar__world { font-size: 14px; }
+  .topbar__world small, .topbar__theme { display: none; }
+  .tool { height: 32px; min-width: 32px; padding: 0 8px; font-size: 12px; }
+  .tool__icon { width: 22px; height: 22px; }
+  .tool__label { display: none; }
+  .tool--voice .tool__label { display: inline; white-space: nowrap; }
+  .timer { font-size: 12px; }
+  .timer svg { width: 20px; height: 20px; }
+
+  .reactions { bottom: calc(6px + var(--safe-b)); gap: 2px; padding: 3px; }
+  .reaction { padding: 5px 10px; gap: 5px; font-size: 11px; }
+  .reaction__emoji { font-size: 16px; }
+  .reaction__emoji .r-icon--stamp { width: 22px; height: 22px; }
+
+  .people { top: 50px; bottom: auto; left: 8px; gap: 4px; flex-direction: column; }
+  .person { width: auto; padding: 3px; gap: 0; }
+  .person__avatar { width: 30px; height: 30px; font-size: 16px; }
+  .person > :not(.person__avatar) { display: none; }
+  .person.is-empty { display: none; }
+  .people { background: none; box-shadow: none; padding: 0; }
+
+  .world-action { bottom: calc(52px + var(--safe-b)); right: 12px; padding: 7px 14px; font-size: 12px; }
+  .torii-host { right: 12px; bottom: calc(52px + var(--safe-b)); gap: 6px; }
+  .torii-host .world-action { padding: 7px 14px; }
+  .mirai-script { right: 12px; bottom: calc(118px + var(--safe-b)); max-height: calc(100vh - 170px); }
+  .omikuji { left: 50px; bottom: calc(52px + var(--safe-b)); }
+  .omikuji__box { width: 46px; height: 66px; }
+  .omikuji__label { font-size: 12px; inset: 10px 0 0; }
+  .kazaguruma-btn { left: 54px; padding: 3px 5px; }
+  .kazaguruma-btn svg { width: 24px; height: 24px; }
+  .omikuji--torii .omikuji__slip { left: 110px; bottom: 0; max-height: calc(100vh - 110px); overflow: auto; padding: 12px 14px 10px; }
+  .omikuji__fortune { font-size: 20px; }
+  .omikuji__q { font-size: 14px; line-height: 1.6; }
+  .npc-line { font-size: 14px; padding: 10px 14px; }
+  .npc-line--torii { top: 54px; }
+  .narration__text p { font-size: 17px; margin-bottom: 10px; }
+}
