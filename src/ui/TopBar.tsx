@@ -67,19 +67,23 @@ export function TopBar({ open }: { open: (p: Panel) => void }) {
           <img className="tool__icon" src={assetUrl('assets/nagori-ui/icon-compass.webp')} alt="" />
           <span className="tool__label">地図</span>
         </button>
-        <button className="tool" onClick={() => open('record')} title="今日の記録">
-          <img className="tool__icon" src={assetUrl('assets/nagori-ui/icon-notebook.webp')} alt="" />
-          <span className="tool__label">記録</span>
-        </button>
+        {me.role === 'host' && (
+          <button className="tool" onClick={() => open('record')} title="今日の記録">
+            <img className="tool__icon" src={assetUrl('assets/nagori-ui/icon-notebook.webp')} alt="" />
+            <span className="tool__label">記録</span>
+          </button>
+        )}
         {me.role === 'host' && !TRIAL && (
           <button className="tool" onClick={() => open('host')} title="進行メニュー">
             <img className="tool__icon" src={assetUrl('assets/nagori-ui/icon-record.webp')} alt="" />
             <span className="tool__label">進行</span>
           </button>
         )}
-        <button className="tool" onClick={() => open('help')} title="この場所について">
-          <img className="tool__icon" src={assetUrl('assets/nagori-ui/icon-hint.webp')} alt="" />
-        </button>
+        {me.role === 'host' && (
+          <button className="tool" onClick={() => open('help')} title="この場所について">
+            <img className="tool__icon" src={assetUrl('assets/nagori-ui/icon-hint.webp')} alt="" />
+          </button>
+        )}
       </div>
     </header>
   );

@@ -1294,46 +1294,57 @@ button:disabled { cursor: default; }
   .narration__text p { font-size: 17px; margin-bottom: 10px; }
 }
 
-/* リアクション：パネルをやめて、景色の足もとに小さな灯りが並ぶように */
+/* リアクション：大きなパネルはやめて、景色の足もとに小さな札が並ぶように。名前は読めるまま */
 .reactions {
   background: none; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
-  gap: 14px; padding: 0; bottom: calc(12px + var(--safe-b));
+  gap: 8px; padding: 0; bottom: calc(12px + var(--safe-b));
 }
 .reactions::before {
-  content: ''; position: absolute; inset: -36px -90px -16px; z-index: -1; pointer-events: none;
-  background: radial-gradient(ellipse at 50% 100%, rgba(8, 6, 16, 0.45), transparent 70%);
+  content: ''; position: absolute; inset: -30px -80px -14px; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 100%, rgba(8, 6, 16, 0.4), transparent 70%);
 }
 .reaction {
-  flex-direction: column; gap: 3px; padding: 0; background: none; font-size: 10px;
-  color: rgba(255, 248, 235, 0.78); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); opacity: 0.88;
-  transition: opacity 0.2s, transform 0.15s;
+  gap: 6px; padding: 5px 12px 5px 6px; font-size: 13px; color: #fff8ec;
+  background: rgba(14, 11, 24, 0.5); border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
 }
-.reaction:hover, .reaction.is-pressed, .reaction.is-waiting { background: none; opacity: 1; }
-.reaction__emoji {
-  display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; font-size: 18px;
-  background: rgba(12, 10, 22, 0.32); border: 1px solid rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-  transition: background 0.2s, box-shadow 0.2s, transform 0.3s;
-}
-.reaction .r-icon--stamp { width: 28px; height: 28px; }
-.reaction:hover .reaction__emoji { background: color-mix(in srgb, var(--c) 30%, rgba(12, 10, 22, 0.3)); box-shadow: 0 0 14px color-mix(in srgb, var(--c) 55%, transparent); }
-.reaction.is-pressed .reaction__emoji { background: color-mix(in srgb, var(--c) 45%, transparent); box-shadow: 0 0 18px var(--c); }
-.reaction.is-pressed::after { inset: 0 auto auto 50%; width: 40px; height: 40px; margin-left: -20px; border-radius: 50%; }
-.reaction.is-waiting { box-shadow: none; }
-.reaction.is-waiting .reaction__emoji { background: color-mix(in srgb, var(--c) 40%, transparent); box-shadow: 0 0 0 2px var(--c), 0 0 16px var(--c); }
-.reaction__label { letter-spacing: 0.04em; }
-@media (min-width: 721px) { .reaction { font-size: 11px; } .reaction__emoji { width: 44px; height: 44px; } .reaction .r-icon--stamp { width: 32px; height: 32px; } }
+.reaction:hover { background: color-mix(in srgb, var(--c) 28%, rgba(14, 11, 24, 0.55)); border-color: color-mix(in srgb, var(--c) 60%, transparent); }
+.reaction.is-pressed { background: color-mix(in srgb, var(--c) 40%, rgba(14, 11, 24, 0.4)); box-shadow: 0 0 16px color-mix(in srgb, var(--c) 60%, transparent); }
+.reaction.is-waiting { background: color-mix(in srgb, var(--c) 40%, rgba(14, 11, 24, 0.4)); box-shadow: inset 0 0 0 1px var(--c), 0 0 14px var(--c); }
+.reaction__emoji { display: grid; place-items: center; width: 26px; height: 26px; font-size: 17px; }
+.reaction .r-icon--stamp { width: 26px; height: 26px; }
 
 @media (max-width: 720px) {
-  .reactions { left: 50%; right: auto; transform: translateX(-50%); justify-content: center; gap: 12px; padding: 0; }
-  .reaction { flex: none; padding: 0; gap: 3px; font-size: 9.5px; }
-  .reaction__emoji { width: 42px; height: 42px; font-size: 19px; }
+  .reactions { left: 8px; right: 8px; transform: none; justify-content: center; gap: 5px; }
+  .reaction { flex: 1 1 0; max-width: 92px; flex-direction: column; gap: 2px; padding: 5px 2px 4px; font-size: 10px; border-radius: 14px; }
+  .reaction__emoji { width: 24px; height: 24px; font-size: 18px; }
+  .reaction .r-icon--stamp { width: 24px; height: 24px; }
 }
 
 @media (max-height: 500px) and (orientation: landscape) {
-  .reactions { bottom: calc(6px + var(--safe-b)); gap: 10px; }
-  .reaction__emoji { width: 34px; height: 34px; font-size: 15px; }
-  .reaction .r-icon--stamp, .reaction__emoji .r-icon--stamp { width: 22px; height: 22px; }
-  .reaction__label { display: none; }
-  .reaction.is-pressed::after { width: 34px; height: 34px; margin-left: -17px; }
+  /* 横向きは高さが足りないので、上のバーも足もとも、ひとまわり細く */
+  .topbar { height: 38px; padding: 0 8px; gap: 6px; }
+  .topbar__world { font-size: 13px; }
+  .timer { display: none; }
+  .tool { height: 28px; min-width: 28px; padding: 0 6px; font-size: 11px; }
+  .tool__icon { width: 19px; height: 19px; }
+  .people { top: 42px; }
+  .person__avatar { width: 26px; height: 26px; }
+  .reactions { bottom: calc(5px + var(--safe-b)); gap: 5px; }
+  .reaction { flex-direction: row; padding: 3px 9px 3px 4px; gap: 4px; font-size: 11px; }
+  .reaction__emoji { width: 20px; height: 20px; font-size: 14px; }
+  .reaction .r-icon--stamp, .reaction__emoji .r-icon--stamp { width: 20px; height: 20px; }
+  .world-action, .torii-host .world-action { bottom: calc(42px + var(--safe-b)); padding: 5px 12px; font-size: 11px; }
+  .torii-host { bottom: calc(42px + var(--safe-b)); }
+  .torii-host .world-action { bottom: auto; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .campfire-play { bottom: calc(44px + var(--safe-b)); gap: 6px; }
+  .campfire-play__item { width: 40px; height: 40px; }
+  .reactions { left: 8px; right: 8px; transform: none; justify-content: center; }
+  .reaction { flex: none; max-width: none; border-radius: 999px; }
+}
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 760px) {
+  .reaction { font-size: 10px; padding: 3px 7px 3px 3px; gap: 3px; }
+  .reaction__emoji, .reaction .r-icon--stamp, .reaction__emoji .r-icon--stamp { width: 18px; height: 18px; font-size: 13px; }
 }
