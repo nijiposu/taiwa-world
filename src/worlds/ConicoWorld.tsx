@@ -20,8 +20,15 @@ export const SAKAMICHI_ASPECT = 1536 / 1024;
 export const INSIDE_ASPECT = 1536 / 1024;
 /** 店先の絵（扉が開いている）で、扉の位置（%）。ここへ吸いこまれて店に入る */
 const DOOR_AT = '76% 56%';
-/** 扉をあけて店に入るまでの時間 */
+/** 扉をあけて店に入るまでの時間（映像が流せなかったときの演出） */
 const ENTER_MS = 3600;
+/** ドアノブに手をかけて、扉をあけて店に入る映像（10秒）。終わりの場面が店内の絵につながる */
+const DOOR_FILM = 'assets/conico/door.mp4';
+const DOOR_POSTER = 'assets/conico/door-poster.jpg';
+/** 映像の中で扉がひらく時刻（秒）。ここでベルを鳴らす */
+const DOOR_OPENS_AT = 4.2;
+/** 映像が詰まっても、これだけたったら店に入る */
+const FILM_MAX_MS = 12_000;
 
 type Glass = Drink['glass'];
 
@@ -102,6 +109,9 @@ export function SakamichiWorld() {
   const me = useMe();
   const dispatch = useDispatch();
   const [entering, setEntering] = useState(false);
+  const [film, setFilm] = useState(false);
+  const filmRef = useRef<HTMLVideoElement>(null);
+  const belled = useRef(false);
   const [bell, setBell] = useState(0);
   const [hint, setHint] = useState(false);
   const timer = useRef(0);
@@ -113,16 +123,45 @@ export function SakamichiWorld() {
       setBell(Date.now());
       sound.clockBell(2);
     }
-    if (action.fx === 'enter') {
-      setEntering(true);
-      window.setTimeout(() => sound.doorBell(), 1100);
-      window.setTimeout(() => sound.whoosh(), 2300);
-      if (me.role === 'host') {
-        window.clearTimeout(timer.current);
-        timer.current = window.setTimeout(() => dispatch({ type: 'travel', world: 'conico', at: Date.now() }), ENTER_MS);
+    if (action.fx === 'enter') void openDoor();
+  });
+
+  const arrive = (delay: number) => {
+    if (me.role !== 'host') return;
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => dispatch({ type: 'travel', world: 'conico', at: Date.now() }), delay);
+  };
+
+  // 映像が流せないときは、店先の絵へ吸いこまれる演出
+  const zoomIn = () => {
+    setFilm(false);
+    setEntering(true);
+    window.setTimeout(() => sound.doorBell(), 1100);
+    window.setTimeout(() => sound.whoosh(), 2300);
+    arrive(ENTER_MS);
+  };
+
+  const openDoor = async () => {
+    const v = filmRef.current;
+    if (!v) return zoomIn();
+    belled.current = false;
+    v.currentTime = 0;
+    v.volume = Math.min(1, 0.3 + sound.musicVolume * 2);
+    v.muted = !sound.enabled;
+    setEntering(true);
+    setFilm(true);
+    arrive(FILM_MAX_MS);
+    try {
+      await v.play();
+    } catch {
+      try {
+        v.muted = true;
+        await v.play();
+      } catch {
+        zoomIn();
       }
     }
-  });
+  };
 
   const enter = () => {
     if (entering) return;
@@ -183,8 +222,28 @@ export function SakamichiWorld() {
           <span aria-hidden>🚪</span> お店に入る
         </button>
       )}
-      {/* 扉をあけて、店へ吸いこまれる */}
-      {entering && (
+      {/* ドアノブに手をかけて、扉をあける映像。坂道に来たときから読みこんでおく */}
+      <video
+        ref={filmRef}
+        className={`furin-film ${film ? 'is-playing' : ''}`}
+        src={assetUrl(DOOR_FILM)}
+        poster={assetUrl(DOOR_POSTER)}
+        preload="auto"
+        playsInline
+        aria-hidden
+        onTimeUpdate={(e) => {
+          if (!belled.current && e.currentTarget.currentTime > DOOR_OPENS_AT) {
+            belled.current = true;
+            sound.doorBell();
+          }
+        }}
+        onEnded={() => arrive(0)}
+        onError={() => {
+          if (film) zoomIn();
+        }}
+      />
+      {/* 扉をあけて、店へ吸いこまれる（映像が流せなかったとき） */}
+      {entering && !film && (
         <div className="conico-enter" aria-hidden>
           <div className="conico-enter__front" style={{ backgroundImage: `url(${assetUrl(STOREFRONT)})`, transformOrigin: DOOR_AT }} />
           <div className="conico-enter__warm" />
