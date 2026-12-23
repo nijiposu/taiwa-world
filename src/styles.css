@@ -1710,12 +1710,11 @@ button:disabled { cursor: default; }
 @keyframes h3d-pop { 0% { opacity: 0; transform: scale(0.4); } 8% { opacity: 1; transform: scale(1.1); } 14% { transform: scale(1); } 85% { opacity: 1; } 100% { opacity: 0; } }
 .hearth3d__bubble .r-icon--stamp { width: 26px; height: 26px; }
 .hearth3d__fail { position: absolute; left: 50%; top: 45%; transform: translateX(-50%); color: #fff; background: rgba(0, 0, 0, 0.6); padding: 10px 16px; border-radius: 12px; }
-.hearth3d-toggle {
-  position: absolute; left: 16px; bottom: calc(100px + var(--safe-b)); z-index: 6;
-  background: rgba(14, 12, 30, 0.55); backdrop-filter: blur(8px); color: #fff8ec;
-}
-@media (max-width: 720px) { .hearth3d-toggle { left: 10px; bottom: calc(150px + var(--safe-b)); } }
-@media (max-height: 500px) and (orientation: landscape) { .hearth3d-toggle { bottom: calc(52px + var(--safe-b)); } }
+.campfire-left { position: absolute; left: 16px; bottom: calc(100px + var(--safe-b)); z-index: 6; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.campfire-left .chip { background: rgba(14, 12, 30, 0.55); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: #fff8ec; }
+.campfire-left .campfire-go { border-color: rgba(160, 230, 170, 0.6); box-shadow: 0 0 14px rgba(140, 220, 150, 0.35); }
+@media (max-width: 720px) { .campfire-left { left: 10px; bottom: calc(150px + var(--safe-b)); } }
+@media (max-height: 500px) and (orientation: landscape) { .campfire-left { bottom: calc(52px + var(--safe-b)); } }
 .hearth3d__mug { display: block; width: 38px; height: 38px; animation: h3d-pop 3s ease both; }
 .hearth3d__mug svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.5)); }
 /* 場面と場面のあいだの映像 */
