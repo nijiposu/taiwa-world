@@ -30,7 +30,7 @@ const VIEWS: Record<WorldId, () => JSX.Element> = {
 };
 
 /** 縦長の画面で最初に見せる位置（0 = 絵の左端 … 1 = 右端）。主役がまん中にいない絵だけ書く */
-const FOCUS: Partial<Record<WorldId, number>> = { torii: 0.8, sakamichi: 0.4, conico: 0.5 };
+const FOCUS: Partial<Record<WorldId, number>> = { torii: 0.8, sakamichi: 0.4, conico: 0.44 };
 
 /** 絵の左右が、画面からどれだけはみ出しているか（px） */
 function overflowOf(stage: HTMLElement) {

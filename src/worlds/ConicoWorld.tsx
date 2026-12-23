@@ -32,6 +32,18 @@ const FILM_MAX_MS = 12_000;
 
 type Glass = Drink['glass'];
 
+/** カウンターの中の店員さん（全身の絵を、カウンターの奥の線で切って、上半身だけ見せる） */
+const STAFF = 'assets/conico/staff.webp';
+/** 話しかけたときのことば */
+const STAFF_LINES = [
+  'いらっしゃいませ。今夜は、どんな一杯にしますか？',
+  'まだ勇者じゃなくても、ここではみんな常連さんです。',
+  'ここで言ったことは、朝には少し夢みたいになりますよ。',
+  '今日もおつかれさま。よくここまで来ましたね。',
+  'メニューにない一杯も、おつくりしますよ。',
+  'ゆっくりしていってくださいね。',
+];
+
 /** 扉のベル（素材の音。無ければ合成のカランコロン） */
 function doorBell() {
   // 効果音の音量設定（ふだん 0.1）に合わせつつ、扉の場面ではしっかり聞こえるように大きめに
@@ -57,7 +69,7 @@ const GARNISHES = ['', '🍋', '🍒', '🌿', '⭐', '🌸', '🍓'];
 
 /** カウンターの上の、席ごとのグラスの置き場（店内の絵の %）。カウンターは右へ下がっている。
  * 縦長の携帯でも全部が見えるよう、まん中に寄せる（ランタンのところはあける） */
-const SLOT_X = [38, 45, 58, 64];
+const SLOT_X = [42.5, 47, 55.5, 58.5];
 function slotOf(seatIndex: number) {
   const x = SLOT_X[seatIndex % SLOT_X.length];
   return { left: x, top: 52.6 + (x - 30) * 0.24 };
@@ -277,6 +289,23 @@ export function ConicoWorld() {
   const [open, setOpen] = useState<string | null>(null);
   const [cheers, setCheers] = useState(0);
   const [piano, setPiano] = useState(0);
+  // 店員さんのふきだし
+  const [say, setSay] = useState<{ key: number; text: string } | null>(null);
+  const sayTimer = useRef(0);
+  const speak = (text: string, ms = 5200) => {
+    const key = Date.now();
+    setSay({ key, text });
+    window.clearTimeout(sayTimer.current);
+    sayTimer.current = window.setTimeout(() => setSay(null), ms);
+  };
+  useEffect(() => {
+    // 店に入ったら、ひとこと
+    const t = window.setTimeout(() => speak(STAFF_LINES[0]), 1600);
+    return () => {
+      window.clearTimeout(t);
+      window.clearTimeout(sayTimer.current);
+    };
+  }, []);
   // オリジナルの一杯
   const [name, setName] = useState('');
   const [note, setNote] = useState('');
@@ -304,6 +333,7 @@ export function ConicoWorld() {
     if (!last) return;
     setOpen(last.id);
     setPouring(last.id);
+    window.setTimeout(() => speak(`「${last.name}」、お待たせしました。`), 3700);
     // 氷を入れて → カクテルはかき混ぜる／ほかは炭酸を注ぐ → 最後にグラスが鳴る
     if (!sound.sample('conico', 'ice', 0.9)) sound.clink(0.5, 3);
     const t0 = window.setTimeout(() => {
@@ -329,6 +359,10 @@ export function ConicoWorld() {
       window.setTimeout(() => setCheers((c) => (c === at ? 0 : c)), 1900);
       window.setTimeout(() => sound.clink(1, Math.max(2, latest.length)), 450);
     }
+    if (action.fx === 'staff') {
+      speak(STAFF_LINES[(action.value ?? 0) % STAFF_LINES.length]);
+      sound.bell();
+    }
     if (action.fx === 'piano') {
       setPiano(Date.now());
       sound.piano(action.value ?? 0);
@@ -353,6 +387,20 @@ export function ConicoWorld() {
       {/* 黒板のメニュー・本日のおすすめ */}
       <button className="hotspot conico-board" style={{ left: '71.5%', top: '19%', width: '15%', height: '20%' }} onClick={() => setPanel('menu')} aria-label="メニューを見る" />
       <button className="hotspot conico-board" style={{ left: '5.5%', top: '63%', width: '11%', height: '22%' }} onClick={() => setPanel('menu')} aria-label="本日のおすすめ" />
+      {/* 店員さん：話しかけると、ひとこと（みんなの画面で） */}
+      <button
+        className="conico-staff"
+        style={{ left: '34%', top: '31%', width: '12.3%', height: '22%' }}
+        onClick={() => dispatch({ type: 'fx', world: 'conico', fx: 'staff', value: 1 + Math.floor(Math.random() * (STAFF_LINES.length - 1)) })}
+        aria-label="店員さんに話しかける"
+      >
+        <img src={assetUrl(STAFF)} alt="" draggable={false} />
+      </button>
+      {say && (
+        <span key={say.key} className="conico-say" style={{ left: '38.5%', top: '33%' }} role="status">
+          {say.text}
+        </span>
+      )}
       {/* ピアノ：触れると、短いフレーズが流れる（みんなの画面で） */}
       <button
         className="hotspot conico-piano"

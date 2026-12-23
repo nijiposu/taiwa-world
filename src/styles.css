@@ -1604,3 +1604,24 @@ button:disabled { cursor: default; }
 /* 名札は、画面の内側へひらく */
 .conico-glass.is-right .conico-glass__card { left: auto; right: 0; transform: none; }
 .conico-glass.is-left .conico-glass__card { left: 0; transform: none; }
+/* カウンターの中の店員さん：カウンターの奥の線より下は見せない */
+.conico-staff {
+  position: absolute; transform: translate(-50%, 0); overflow: hidden; border: 0; padding: 0; background: none; cursor: pointer;
+  animation: staff-in 0.8s ease both 0.4s;
+}
+.conico-staff img {
+  display: block; width: 100%; height: auto; pointer-events: none; transform-origin: 50% 40%;
+  filter: drop-shadow(0 0 10px rgba(255, 210, 150, 0.25)) brightness(0.92) sepia(0.12);
+  animation: staff-breathe 4.2s ease-in-out infinite;
+}
+.conico-staff:hover img, .conico-staff:focus-visible img { filter: drop-shadow(0 0 14px rgba(255, 220, 170, 0.55)) brightness(1) sepia(0.08); }
+@keyframes staff-breathe { 50% { transform: translateY(1.2%) rotate(0.6deg); } }
+@keyframes staff-in { from { opacity: 0; } }
+.conico-say {
+  position: absolute; transform: translate(0, -50%); z-index: 4; pointer-events: none;
+  width: max-content; max-width: min(260px, 56vw); padding: 9px 13px; border-radius: 14px;
+  background: rgba(252, 246, 234, 0.96); color: #3a2a26; font-size: 14px; line-height: 1.55; text-align: left;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45); animation: say-in 0.35s ease both;
+}
+.conico-say::after { content: ''; position: absolute; left: -7px; top: 50%; transform: translateY(-50%); border: 7px solid transparent; border-left: 0; border-right-color: rgba(252, 246, 234, 0.96); }
+@keyframes say-in { from { opacity: 0; transform: translate(-6px, -50%); } }
