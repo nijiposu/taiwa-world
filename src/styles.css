@@ -1348,3 +1348,88 @@ button:disabled { cursor: default; }
   .reaction { font-size: 10px; padding: 3px 7px 3px 3px; gap: 3px; }
   .reaction__emoji, .reaction .r-icon--stamp, .reaction__emoji .r-icon--stamp { width: 18px; height: 18px; font-size: 13px; }
 }
+
+/* ── 風鈴の小道 ── */
+.furin__stage .cover__box { transition: transform 2.4s cubic-bezier(.55,0,.75,.4); transform-origin: 49.4% 66%; }
+.furin__stage.is-walking .cover__box { transform: scale(3.4); }
+.furin-pass { background: radial-gradient(circle at 50% 62%, rgba(255, 220, 170, 0), rgba(255, 210, 160, 0) 25%, rgba(8, 8, 22, 0.9) 75%); }
+.furin-sweep {
+  position: absolute; left: 49.4%; top: 62%; width: 240%; aspect-ratio: 1.6; border-radius: 50%; pointer-events: none;
+  transform: translate(-50%, -50%) scale(1); opacity: 0; mix-blend-mode: screen;
+  background: radial-gradient(closest-side, transparent 78%, rgba(255, 245, 220, 0.38) 90%, transparent 100%);
+  animation: furin-sweep 2.8s cubic-bezier(.3,.1,.5,1) both;
+}
+@keyframes furin-sweep {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+  15% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(0.04); }
+}
+.furin-sky { position: absolute; left: 0; top: 0; width: 100%; height: 60%; border: 0; padding: 0; background: transparent; cursor: pointer; }
+.furin-gate { animation: door-glow 3.2s ease-in-out infinite; }
+
+.furin-glint {
+  position: absolute; width: 9%; aspect-ratio: 1; transform: translate(-50%, -50%) scale(var(--s, 1)); pointer-events: none; opacity: 0;
+  background: radial-gradient(closest-side, rgba(255, 255, 245, 1), rgba(255, 236, 190, 0.6) 30%, rgba(255, 220, 170, 0.15) 60%, transparent 78%);
+  mix-blend-mode: screen; animation: furin-glint 1.6s ease-out both;
+}
+@keyframes furin-glint {
+  0% { opacity: 0; }
+  20% { opacity: var(--a, 1); }
+  100% { opacity: 0; }
+}
+.furin-ring {
+  position: absolute; width: 11%; aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none; border-radius: 50%;
+  background: radial-gradient(closest-side, hsla(var(--h), 90%, 92%, 0.95), hsla(var(--h), 90%, 70%, 0.4) 40%, transparent 72%);
+  mix-blend-mode: screen; animation: furin-ring 1.6s ease-out both;
+}
+.furin-ring::after {
+  content: ''; position: absolute; inset: 20%; border-radius: 50%; border: 2px solid hsla(var(--h), 90%, 85%, 0.8);
+  animation: furin-ring-wave 1.2s ease-out both;
+}
+@keyframes furin-ring { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.6); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.15); } }
+@keyframes furin-ring-wave { to { inset: -40%; opacity: 0; } }
+
+.furin-strip {
+  position: absolute; transform: translate(-50%, 0); transform-origin: 50% 0; border: 0; padding: 0; background: none; cursor: pointer;
+  animation: strip-sway 3.6s ease-in-out infinite alternate, strip-hang 0.9s cubic-bezier(.2,.9,.3,1.3) backwards;
+}
+.furin-strip i {
+  display: block; width: clamp(7px, 0.9vw, 14px); height: clamp(22px, 3vw, 46px); border-radius: 1px;
+  background: linear-gradient(var(--c), color-mix(in srgb, var(--c) 75%, #fff));
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45), 0 0 10px color-mix(in srgb, var(--c) 50%, transparent);
+}
+.furin-strip::before { content: ''; display: block; width: 1px; height: clamp(6px, 0.8vw, 12px); margin: 0 auto; background: rgba(255, 240, 210, 0.7); }
+.furin-strip.is-windy { animation: strip-sway 3.6s ease-in-out infinite alternate, strip-flutter 0.5s ease-in-out 5 alternate; }
+.furin-strip:hover i, .furin-strip.is-open i { box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45), 0 0 18px var(--c); }
+@keyframes strip-sway { from { transform: translate(-50%, 0) rotate(-5deg); } to { transform: translate(-50%, 0) rotate(5deg); } }
+@keyframes strip-flutter { from { transform: translate(-50%, 0) rotate(-16deg); } to { transform: translate(-50%, 0) rotate(14deg); } }
+@keyframes strip-hang { from { transform: translate(-50%, -30px) rotate(-30deg); opacity: 0; } }
+.furin-strip__text {
+  position: absolute; left: 50%; top: calc(100% + 8px); transform: translateX(-50%); z-index: 3;
+  display: grid; gap: 4px; width: max-content; max-width: min(260px, 60vw); padding: 10px 14px; border-radius: 6px;
+  background: color-mix(in srgb, var(--c) 22%, rgba(250, 246, 236, 0.96)); color: #2b2230; text-align: left;
+  font-family: var(--font-serif, serif); font-size: 15px; line-height: 1.6; white-space: normal; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  animation: fade-in 0.4s ease both;
+}
+.furin-strip__text small { font-size: 11px; color: #6b5a68; letter-spacing: 0.06em; }
+@keyframes fade-in { from { opacity: 0; } }
+
+.furin-tools { position: absolute; left: 16px; bottom: calc(100px + var(--safe-b)); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; z-index: 5; }
+.furin-tools .chip { background: rgba(14, 12, 30, 0.55); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: #fff8ec; }
+.furin-tools__wind { border-color: rgba(160, 220, 235, 0.55) !important; }
+.furin-write {
+  display: grid; gap: 8px; width: min(300px, calc(100vw - 32px)); padding: 12px; border-radius: 14px;
+  background: rgba(14, 12, 30, 0.8); border: 1px solid var(--line); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+.furin-write small { color: var(--ink-soft); font-size: 12px; }
+.furin-hint { bottom: calc(160px + var(--safe-b)); }
+
+@media (max-width: 720px) {
+  .furin-tools { left: 10px; bottom: calc(150px + var(--safe-b)); }
+  .furin-walk { bottom: calc(84px + var(--safe-b)); }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .furin-tools { left: 50px; bottom: calc(44px + var(--safe-b)); gap: 5px; }
+  .furin-tools .chip { padding: 4px 10px; font-size: 11px; }
+  .furin-walk { bottom: calc(42px + var(--safe-b)); }
+}

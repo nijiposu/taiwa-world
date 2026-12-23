@@ -21,6 +21,15 @@ export const WORLDS: Record<WorldId, WorldInfo> = {
     accent: '#f0a35a',
     veil: '#120a06',
   },
+  furin: {
+    id: 'furin',
+    name: '風鈴の小道',
+    subtitle: '鳥居へつづく、音の参道',
+    host: '倭のエリア',
+    description: '夜の参道に、ガラスの風鈴がどこまでも吊るされている。風がふくたび、みんなの画面で音がかさなる。',
+    accent: '#8fd8e8',
+    veil: '#0a0c1c',
+  },
   torii: {
     id: 'torii',
     name: 'ほどきへの鳥居',
@@ -77,4 +86,4 @@ export const WORLDS: Record<WorldId, WorldInfo> = {
   },
 };
 
-export const WORLD_ORDER: WorldId[] = ['campfire', 'nagori', 'torii', 'lantern', 'minasoko', 'bbq', 'town'];
+export const WORLD_ORDER: WorldId[] = ['campfire', 'nagori', 'furin', 'torii', 'lantern', 'minasoko', 'bbq', 'town'];

@@ -13,9 +13,11 @@ import { MinasokoWorld } from './MinasokoWorld';
 import { VillageWorld } from './VillageWorld';
 import { TownWorld } from './TownWorld';
 import { ToriiWorld } from './ToriiWorld';
+import { FurinWorld } from './FurinWorld';
 
 const VIEWS: Record<WorldId, () => JSX.Element> = {
   campfire: CampfireWorld,
+  furin: FurinWorld,
   torii: ToriiWorld,
   lantern: LanternWorld,
   nagori: VillageWorld,

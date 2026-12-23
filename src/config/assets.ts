@@ -49,6 +49,11 @@ export const worldAssets: Record<WorldId, WorldAssets> = {
       open: 'assets/campfire/sfx-open.mp3',
     },
   },
+  furin: {
+    // 風鈴の小道（夜の風鈴のトンネル。奥に鳥居）
+    thumb: 'assets/furin/furin.webp',
+    scenes: { path: 'assets/furin/furin.webp' },
+  },
   torii: {
     // ちえさんの「ほどきへの鳥居」の絵（灯籠祭の三か条と、巫女の未来）
     thumb: 'assets/torii/torii.webp',

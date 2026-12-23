@@ -1,4 +1,4 @@
-export type WorldId = 'campfire' | 'torii' | 'lantern' | 'nagori' | 'minasoko' | 'bbq' | 'town';
+export type WorldId = 'campfire' | 'furin' | 'torii' | 'lantern' | 'nagori' | 'minasoko' | 'bbq' | 'town';
 export type ReactionId = 'empathy' | 'more' | 'speak' | 'other';
 export type Role = 'host' | 'guest';
 export type SeatId = 'host1' | 'host2' | 'guest1' | 'guest2';
@@ -83,6 +83,8 @@ export interface SessionState {
   scraps: Keepsake[];
   /** ほどきへの鳥居のしめ縄に結んだおみくじ（text はことば、x は縄の位置、y は運勢の番号） */
   knots: Keepsake[];
+  /** 風鈴の小道に吊るした短冊（x: 吊るす位置 0..1、y: 色の番号） */
+  tanzaku: Keepsake[];
   records: Partial<Record<SeatId, PersonalRecord>>;
 }
 
@@ -107,6 +109,7 @@ export type Action =
   | { type: 'keepBottle'; bottle: Keepsake }
   | { type: 'addScrap'; scrap: Keepsake }
   | { type: 'tieOmikuji'; knot: Keepsake }
+  | { type: 'hangTanzaku'; strip: Keepsake }
   | { type: 'updateRecord'; seat: SeatId; patch: Partial<PersonalRecord> }
   | { type: 'reset'; at: number }
   /** 状態は変えず、全員の画面で同じ演出だけを起こす（焚き火をつつく、ランタンに触れる など） */

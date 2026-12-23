@@ -29,7 +29,7 @@ export function recordText(state: SessionState, seat: SeatId): string {
   const rec = state.records[seat] ?? EMPTY_RECORD;
   const worlds = [...new Set(state.visited.map((v) => WORLDS[v.world].name))];
   const topics = [...new Set(state.history.map((h) => h.topic.text))];
-  const words = [...state.leaves, ...state.lanterns, ...(state.knots ?? [])].filter((k) => k.seat === seat && k.text).map((k) => k.text);
+  const words = [...state.leaves, ...state.lanterns, ...(state.knots ?? []), ...(state.tanzaku ?? [])].filter((k) => k.seat === seat && k.text).map((k) => k.text);
   const lines = [
     `■ 今日の記録 ─ ${APP_TITLE}`,
     `${dateLabel(state.startedAt ?? Date.now())}　${displayName(p?.name, seat)}さん`,

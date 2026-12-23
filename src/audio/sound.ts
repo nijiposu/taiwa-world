@@ -149,6 +149,12 @@ class SoundEngine {
       filter.type = 'lowpass';
       filter.frequency.value = 500;
       bed.gain.value = 0.05;
+    } else if (world === 'furin') {
+      // 夜風のさわさわ
+      filter.type = 'bandpass';
+      filter.frequency.value = 700;
+      filter.Q.value = 0.5;
+      bed.gain.value = 0.04;
     } else if (world === 'lantern') {
       filter.type = 'bandpass';
       filter.frequency.value = 900;
@@ -170,6 +176,15 @@ class SoundEngine {
         const t = ctx.currentTime;
         bed.gain.linearRampToValueAtTime(0.03 + Math.random() * 0.06, t + 1.5);
         if (Math.random() < 0.08) this.tone(out, 2400 + Math.random() * 800, 0.08, 0.03, 'sine');
+      }
+      // 風鈴の小道：風がうねり、どこかの風鈴がときどき鳴る
+      if (world === 'furin') {
+        const t = ctx.currentTime;
+        bed.gain.linearRampToValueAtTime(0.025 + Math.random() * 0.05, t + 1.2);
+        if (Math.random() < 0.07) {
+          const n = Math.random() < 0.3 ? 3 : 1;
+          for (let i = 0; i < n; i++) this.glassNote(out, FURIN_SCALE[Math.floor(Math.random() * FURIN_SCALE.length)], 0.5, Math.random() * 2 - 1, i * (0.12 + Math.random() * 0.2));
+        }
       }
       // 灯籠祭は、湖の水音と遠くの虫の声だけ（ちえさんの作品の音はネタバレになるので使わない）
       if (world === 'lantern' && Math.random() < 0.05) this.tone(out, 3200 + Math.random() * 600, 0.06, 0.02, 'sine');
@@ -225,6 +240,59 @@ class SoundEngine {
     this.tone(dest, base, 2.6, 0.12 * volume);
     this.tone(dest, base * 2.76, 1.4, 0.04 * volume);
     this.tone(dest, base * 5.4, 0.6, 0.015 * volume);
+  }
+
+  /** ガラスの風鈴の一音。高い倍音が少しずれて、長く残る */
+  private glassNote(out: AudioNode, freq: number, volume: number, pan = 0, at = 0) {
+    const ctx = this.ctx!;
+    let dest: AudioNode = out;
+    if (ctx.createStereoPanner) {
+      const p = ctx.createStereoPanner();
+      p.pan.value = Math.max(-1, Math.min(1, pan));
+      p.connect(out);
+      dest = p;
+    }
+    this.tone(dest, freq, 3.2, 0.1 * volume, 'sine', at);
+    this.tone(dest, freq * 1.006, 2.4, 0.05 * volume, 'sine', at);
+    this.tone(dest, freq * 2.92, 1.1, 0.03 * volume, 'sine', at);
+    this.tone(dest, freq * 5.1, 0.35, 0.02 * volume, 'triangle', at);
+  }
+
+  /** 風鈴をひとつ鳴らす。u（0..1、絵の左右）で音の高さと左右が決まる */
+  glass(u = 0.5, volume = 1) {
+    if (!this.enabled || !this.ensure() || !this.master) return;
+    const i = Math.min(FURIN_SCALE.length - 1, Math.floor(u * FURIN_SCALE.length));
+    const jitter = Math.random() < 0.5 ? 0 : 1;
+    this.glassNote(this.master, FURIN_SCALE[Math.max(0, i - jitter)], volume, u * 2 - 1);
+  }
+
+  /** 風がふきぬける：手前から奥へ、たくさんの風鈴が少しずつずれて鳴る */
+  breeze(count = 12, seconds = 2.6, volume = 0.7) {
+    if (!this.enabled || !this.ensure() || !this.master) return;
+    const ctx = this.ctx!;
+    // 風の音
+    const t = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noise(ctx, seconds + 1);
+    const f = ctx.createBiquadFilter();
+    f.type = 'bandpass';
+    f.Q.value = 0.7;
+    f.frequency.setValueAtTime(400, t);
+    f.frequency.linearRampToValueAtTime(1100, t + seconds * 0.5);
+    f.frequency.linearRampToValueAtTime(500, t + seconds + 0.8);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.07 * volume, t + seconds * 0.4);
+    g.gain.linearRampToValueAtTime(0.0001, t + seconds + 0.9);
+    src.connect(f).connect(g).connect(this.master);
+    src.start(t);
+    for (let i = 0; i < count; i++) {
+      const k = i / count;
+      const at = k * seconds + Math.random() * 0.25;
+      // 手前（大きく、左右に広い）から奥（小さく、まん中）へ
+      const pan = (Math.random() < 0.5 ? -1 : 1) * (1 - k) * (0.4 + Math.random() * 0.6);
+      this.glassNote(this.master, FURIN_SCALE[Math.floor(Math.random() * FURIN_SCALE.length)], volume * (1 - k * 0.6), pan, at);
+    }
   }
 
   /** やわらかい鈴の音（お題が変わったとき） */
@@ -418,6 +486,9 @@ function fade(audio: HTMLAudioElement, to: number, ms: number, done?: () => void
 }
 
 const BGM_LEVEL = 0.55;
+
+/** 風鈴の音の高さ（五音音階で、どれが重なってもにごらない） */
+const FURIN_SCALE = [1568, 1760, 2093, 2349, 2637, 3136, 3520];
 
 function readNum(key: string, fallback: number) {
   try {

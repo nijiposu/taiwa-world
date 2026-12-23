@@ -10,7 +10,7 @@ import type { SeatId, SessionState, WorldId } from '../state/types';
 export function worldPicture(world: WorldId): string | undefined {
   const a = worldAssets[world];
   const s = a.scenes ?? {};
-  return s.hiroba ?? s.village ?? s.festival ?? s.gate ?? s.entrance ?? s.plaza ?? a.thumb;
+  return s.hiroba ?? s.village ?? s.festival ?? s.gate ?? s.path ?? s.entrance ?? s.plaza ?? a.thumb;
 }
 
 export function dateLabel(ts: number) {
@@ -22,7 +22,7 @@ export function dateLabel(ts: number) {
 export function recordSummary(state: SessionState, seat: SeatId) {
   const rec = state.records[seat] ?? EMPTY_RECORD;
   const worlds = [...new Set(state.visited.map((v) => v.world))];
-  const words = [...state.leaves, ...state.lanterns, ...(state.knots ?? [])].filter((k) => k.seat === seat && k.text).map((k) => k.text);
+  const words = [...state.leaves, ...state.lanterns, ...(state.knots ?? []), ...(state.tanzaku ?? [])].filter((k) => k.seat === seat && k.text).map((k) => k.text);
   const sent = REACTIONS.map((r) => ({ ...r, count: state.reactions.filter((e) => e.seat === seat && e.reaction === r.id).length })).filter(
     (r) => r.count > 0,
   );

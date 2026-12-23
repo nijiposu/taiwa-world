@@ -2,7 +2,7 @@ import type { ReactionId } from '../state/types';
 import { coverPoint } from '../engine/cover';
 import { Scene, rand, stepParticles, type Particle } from '../engine/Scene';
 
-export type AmbientKind = 'sea' | 'bbq' | 'town' | 'fireflies';
+export type AmbientKind = 'sea' | 'bbq' | 'town' | 'fireflies' | 'petals';
 
 const REACTION_HUE: Record<ReactionId, number> = { empathy: 24, more: 50, speak: 200, other: 120 };
 
@@ -18,6 +18,9 @@ export class AmbientScene extends Scene {
   private smoke: Particle[] = [];
   private jelly: Particle[] = [];
   private acc = 0;
+  /** petals：風の強さ（gust で強まり、しだいに凪ぐ） */
+  private wind = 0;
+  private petals: Particle[] = [];
   /** 絵の中の発生源（焼き網など）。0..1 */
   private source = { u: 0.5, v: 0.6 };
 
@@ -186,6 +189,54 @@ export class AmbientScene extends Scene {
 
     this.drawSparks(this.bursts, dt, 40);
     ctx.globalCompositeOperation = 'source-over';
+
+    if (this.kind === 'petals') this.drawPetals(dt);
+  }
+
+  /** 桜の花びらが、ひらひらと舞い落ちる。風がふくと奥へ流れる */
+  private drawPetals(dt: number) {
+    const { ctx, w, h } = this;
+    this.wind = Math.max(0, this.wind - dt * 0.35);
+    this.acc += dt * (1.6 + this.wind * 14) * this.density;
+    while (this.acc > 1) {
+      this.acc -= 1;
+      const max = rand(7, 12);
+      const fromSide = this.wind > 0.2 && Math.random() < 0.6;
+      this.petals.push({
+        x: fromSide ? (Math.random() < 0.5 ? -10 : w + 10) : rand(0, w),
+        y: fromSide ? rand(0, h * 0.6) : -10,
+        vx: rand(-10, 10),
+        vy: rand(18, 34),
+        life: max,
+        max,
+        size: rand(3, 6),
+        hue: rand(335, 355),
+        seed: rand(0, 100),
+      });
+    }
+    for (const p of this.petals) {
+      p.seed += dt;
+      // 風は、画面のまん中の奥（鳥居）へ吸いこまれるように吹く
+      const toCenter = (w * 0.5 - p.x) / w;
+      p.x += (p.vx + Math.sin(p.seed * 1.3) * 16 + toCenter * this.wind * 260) * dt;
+      p.y += (p.vy + Math.cos(p.seed * 0.9) * 6 - this.wind * 20) * dt;
+      const a = Math.min(1, p.life, (p.max - p.life) * 2) * 0.85;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(Math.sin(p.seed * 2) * 1.2);
+      ctx.scale(1, 0.55 + Math.abs(Math.sin(p.seed * 3)) * 0.45);
+      ctx.fillStyle = `hsla(${p.hue},70%,86%,${a})`;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, p.size, p.size * 0.62, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    stepParticles(this.petals, dt);
+  }
+
+  /** 風をふかせる（花びらが舞い、奥へ流れる） */
+  gust(strength = 1) {
+    this.wind = Math.min(1.4, this.wind + strength);
   }
 
   private drawSparks(list: Particle[], dt: number, gravity: number) {
