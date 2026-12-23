@@ -1693,3 +1693,26 @@ button:disabled { cursor: default; }
 .nagori-gate__go { display: block; text-decoration: none; margin-bottom: 10px; }
 .nagori-gate__back { background: none; border: 0; color: inherit; opacity: 0.75; font: inherit; font-size: 13px; cursor: pointer; text-decoration: underline; }
 .world-hint { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); margin: 0; padding: 8px 14px; border-radius: 999px; background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 13px; white-space: nowrap; }
+/* 樹の下の焚き火・3D（ためし） */
+.hearth3d { overflow: hidden; background: #140f22; }
+.hearth3d__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+.hearth3d__canvas:active { cursor: grabbing; }
+.hearth3d__label { position: absolute; left: 0; top: 0; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 4px; transition: opacity 0.3s; will-change: transform; }
+.hearth3d__name {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 3px; border-radius: 999px; font-size: 12px; white-space: nowrap;
+  background: rgba(20, 14, 26, 0.62); color: #fff6e8; border: 1px solid rgba(255, 220, 170, 0.25); backdrop-filter: blur(6px);
+}
+.hearth3d__name .sprout-seat__face { width: 20px; height: 20px; }
+.hearth3d__label.is-me .hearth3d__name { border-color: rgba(255, 210, 140, 0.7); }
+.hearth3d__label.is-speaking .hearth3d__name { box-shadow: 0 0 0 2px rgba(140, 230, 160, 0.8), 0 0 16px rgba(140, 230, 160, 0.6); }
+.hearth3d__label.is-away { filter: grayscale(0.7) brightness(0.7); }
+.hearth3d__bubble { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: rgba(255, 255, 255, 0.92); box-shadow: 0 0 0 2px var(--c); animation: h3d-pop 4.5s ease both; font-size: 18px; }
+@keyframes h3d-pop { 0% { opacity: 0; transform: scale(0.4); } 8% { opacity: 1; transform: scale(1.1); } 14% { transform: scale(1); } 85% { opacity: 1; } 100% { opacity: 0; } }
+.hearth3d__bubble .r-icon--stamp { width: 26px; height: 26px; }
+.hearth3d__fail { position: absolute; left: 50%; top: 45%; transform: translateX(-50%); color: #fff; background: rgba(0, 0, 0, 0.6); padding: 10px 16px; border-radius: 12px; }
+.hearth3d-toggle {
+  position: absolute; left: 16px; bottom: calc(100px + var(--safe-b)); z-index: 6;
+  background: rgba(14, 12, 30, 0.55); backdrop-filter: blur(8px); color: #fff8ec;
+}
+@media (max-width: 720px) { .hearth3d-toggle { left: 10px; bottom: calc(150px + var(--safe-b)); } }
+@media (max-height: 500px) and (orientation: landscape) { .hearth3d-toggle { bottom: calc(52px + var(--safe-b)); } }
