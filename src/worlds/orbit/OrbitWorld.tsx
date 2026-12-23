@@ -19,8 +19,8 @@ const POSTER = 'assets/campfire/orbit-poster.jpg';
 const LAP = 20;
 /** 焚き火の位置を調べたコマの数（1秒あたり） */
 const TRACK_FPS = 8;
-/** ふだんの回る速さ（1 = 映像どおり。0.4 なら一周50秒） */
-const SPEED = 0.4;
+/** 画面の幅ぶんドラッグしたときに進む映像の秒数（3秒 ≒ 54°）。大きくすると酔いやすい */
+const DRAG_SECONDS = 3;
 /** 火のまわりの席（度）。270° が映像の最初のカメラ側 */
 const SEAT_DEG: Record<SeatId, number> = { host1: 160, host2: 20, guest1: 215, guest2: 325 };
 
@@ -89,15 +89,12 @@ export default function OrbitWorld() {
     };
   }, []);
 
-  // 映像はゆっくり回り続ける
+  // 勝手には回らない。ドラッグしたときだけ、なめらかに追いかけて動く
   useEffect(() => {
     const v = videoRef.current;
     if (!v) return;
     v.muted = true;
-    v.playbackRate = SPEED;
-    v.play().catch(() => {
-      /* 自動再生できなくても、ドラッグで見まわせる */
-    });
+    v.pause();
   }, []);
 
   // 位置の計算と、火の粉などの描画
@@ -125,6 +122,15 @@ export default function OrbitWorld() {
       const bh = 720 * scale;
       const ox = (W - bw) / 2;
       const oy = (H - bh) / 2;
+      // 目標の角度へ、ゆっくり寄せる（急に動かないように）
+      const want = seekWant.current;
+      if (want !== null && !v.seeking && v.readyState >= 2) {
+        let diff = want - v.currentTime;
+        if (diff > LAP / 2) diff -= LAP;
+        if (diff < -LAP / 2) diff += LAP;
+        if (Math.abs(diff) < 0.03) seekWant.current = null;
+        else v.currentTime = (((v.currentTime + diff * 0.22) % LAP) + LAP) % LAP;
+      }
       const t = v.currentTime || 0;
       const f = fireAt(t);
       const fireX = ox + f.x * bw;
@@ -164,7 +170,8 @@ export default function OrbitWorld() {
       if (glow) {
         flare.current = Math.max(0, flare.current - dt * 0.9);
         glow.style.transform = `translate(${fireX}px, ${fireY}px) translate(-50%, -60%) scale(${(0.8 + flare.current * 0.6) * f.s})`;
-        glow.style.opacity = String(vis * Math.min(1, 0.25 + flare.current * 0.6));
+        const flick = 0.32 + Math.sin(nowMs / 90) * 0.05 + Math.sin(nowMs / 37) * 0.04 + Math.random() * 0.05;
+        glow.style.opacity = String(vis * Math.min(1, flick + flare.current * 0.6));
         glow.style.width = glow.style.height = `${bh * 0.32}px`;
       }
 
@@ -298,7 +305,7 @@ export default function OrbitWorld() {
   const onDown = (e: React.PointerEvent) => {
     const v = videoRef.current;
     if (!v || !e.isPrimary) return;
-    drag.current = { x: e.clientX, t: v.currentTime, moved: false };
+    drag.current = { x: e.clientX, t: seekWant.current ?? v.currentTime, moved: false };
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   };
   const onMove = (e: React.PointerEvent) => {
@@ -309,25 +316,17 @@ export default function OrbitWorld() {
     if (!d.moved && Math.abs(dx) < 8) return;
     if (!d.moved) {
       d.moved = true;
-      v.pause();
       setHint(false);
     }
-    // 画面の幅ぶん動かすと、映像の6秒ぶん（約100°）回る
     const w = rootRef.current?.clientWidth || 1;
-    const want = (((d.t - (dx / w) * 6) % LAP) + LAP) % LAP;
-    seekWant.current = want;
-    if (!v.seeking) v.currentTime = want;
+    seekWant.current = (((d.t - (dx / w) * DRAG_SECONDS) % LAP) + LAP) % LAP;
   };
   const onUp = (e: React.PointerEvent) => {
     const d = drag.current;
     drag.current = null;
     const v = videoRef.current;
     if (!d || !v) return;
-    if (d.moved) {
-      v.playbackRate = SPEED;
-      v.play().catch(() => {});
-      return;
-    }
+    if (d.moved) return;
     // タップ：火の近くなら火をつつく
     const r = rootRef.current!.getBoundingClientRect();
     const L = layout.current;
@@ -362,13 +361,11 @@ export default function OrbitWorld() {
         src={assetUrl(FILM)}
         poster={assetUrl(POSTER)}
         muted
-        loop
         playsInline
-        autoPlay
         preload="auto"
-        onSeeked={(e) => {
-          const want = seekWant.current;
-          if (want !== null && drag.current && Math.abs(e.currentTarget.currentTime - want) > 0.05) e.currentTarget.currentTime = want;
+        onLoadedData={(e) => {
+          // 止めたままでも、最初のコマを出す（iPhone 対策）
+          if (e.currentTarget.currentTime === 0) e.currentTarget.currentTime = 0.01;
         }}
         aria-hidden
       />
