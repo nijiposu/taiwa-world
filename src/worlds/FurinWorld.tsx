@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { sound } from '../audio/sound';
-import { worldAssets } from '../config/assets';
+import { assetUrl, worldAssets } from '../config/assets';
 import { displayName } from '../data/seats';
 import { keepsake } from '../state/actions';
 import { useActionEffect, useDispatch, useMe, useSession } from '../state/RoomContext';
@@ -8,6 +8,11 @@ import type { AmbientScene } from './AmbientScene';
 import { ImageWorld } from './ImageWorld';
 
 const PATH = worldAssets.furin.scenes?.path;
+/** 奥の鳥居へ歩いていく映像（10秒）。終わったら、ほどきへの鳥居に着く */
+const WALK_FILM = 'assets/furin/walk.mp4';
+const WALK_POSTER = 'assets/furin/walk-poster.jpg';
+/** 映像が詰まっても、これだけたったら移動する */
+const FILM_MAX_MS = 12_000;
 export const FURIN_ASPECT = 1672 / 941;
 
 /** 参道の奥の鳥居（絵の中の位置、%）。風はここへ吸いこまれていく */
@@ -59,6 +64,11 @@ export function FurinWorld() {
   const [text, setText] = useState('');
   const [open, setOpen] = useState<string | null>(null);
   const [walking, setWalking] = useState(false);
+  // 映像で歩いていく（流せなかったら、絵をズームする演出にかえる）
+  const [film, setFilm] = useState<'idle' | 'playing' | 'ending'>('idle');
+  const filmRef = useRef<HTMLVideoElement>(null);
+  const travelTimer = useRef(0);
+  useEffect(() => () => window.clearTimeout(travelTimer.current), []);
   const [hint, setHint] = useState(false);
   const sceneRef = useRef<AmbientScene | null>(null);
   sceneRef.current = scene;
@@ -105,12 +115,51 @@ export function FurinWorld() {
       sound.glass(action.u, 0.9);
     }
     if (action.fx === 'wind') blow(1, 14, 2.8, 0.75);
-    if (action.fx === 'walk') {
-      setWalking(true);
-      sound.whoosh();
-      sound.breeze(10, 2.2, 0.5);
-    }
+    if (action.fx === 'walk') void playFilm();
   });
+
+  // ホストの画面で、着いたら全員を移動させる
+  const arrive = () => {
+    if (me.role !== 'host') return;
+    window.clearTimeout(travelTimer.current);
+    travelTimer.current = window.setTimeout(() => dispatch({ type: 'travel', world: 'torii', at: Date.now() }), 0);
+  };
+
+  const fallbackWalk = () => {
+    setFilm('idle');
+    setWalking(true);
+    sound.whoosh();
+    sound.breeze(10, 2.2, 0.5);
+    if (me.role === 'host') {
+      window.clearTimeout(travelTimer.current);
+      travelTimer.current = window.setTimeout(arrive, 2400);
+    }
+  };
+
+  const playFilm = async () => {
+    const v = filmRef.current;
+    if (!v) return fallbackWalk();
+    v.currentTime = 0;
+    v.volume = Math.min(1, 0.25 + sound.musicVolume * 2);
+    v.muted = !sound.enabled;
+    setFilm('playing');
+    sound.breeze(8, 2, 0.35);
+    if (me.role === 'host') {
+      window.clearTimeout(travelTimer.current);
+      travelTimer.current = window.setTimeout(arrive, FILM_MAX_MS);
+    }
+    try {
+      await v.play();
+    } catch {
+      // 音つきで流せない端末（自動再生の制限）は、音なしで流す
+      try {
+        v.muted = true;
+        await v.play();
+      } catch {
+        fallbackWalk();
+      }
+    }
+  };
 
   const ring = (e: MouseEvent<HTMLButtonElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -129,14 +178,13 @@ export function FurinWorld() {
   };
 
   const walk = () => {
-    if (walking) return;
+    if (walking || film !== 'idle') return;
     if (me.role !== 'host') {
       setHint(true);
       window.setTimeout(() => setHint(false), 3200);
       return;
     }
     dispatch({ type: 'fx', world: 'furin', fx: 'walk' });
-    window.setTimeout(() => dispatch({ type: 'travel', world: 'torii', at: Date.now() }), 2400);
   };
 
   const stage = (
@@ -204,6 +252,27 @@ export function FurinWorld() {
       onScene={setScene}
     >
       {walking && <div className="torii-pass furin-pass" aria-hidden />}
+      {/* 奥の鳥居へ歩いていく映像。部屋に来たときから読みこんでおく */}
+      <video
+        ref={filmRef}
+        className={`furin-film is-${film}`}
+        src={assetUrl(WALK_FILM)}
+        poster={assetUrl(WALK_POSTER)}
+        preload="auto"
+        playsInline
+        aria-hidden
+        onTimeUpdate={(e) => {
+          const v = e.currentTarget;
+          if (film === 'playing' && v.duration && v.currentTime > v.duration - 1.1) setFilm('ending');
+        }}
+        onEnded={() => {
+          setFilm('ending');
+          arrive();
+        }}
+        onError={() => {
+          if (film !== 'idle') fallbackWalk();
+        }}
+      />
 
       <div className="furin-tools">
         <button className="chip furin-tools__wind" onClick={() => dispatch({ type: 'fx', world: 'furin', fx: 'wind' })}>
@@ -232,7 +301,7 @@ export function FurinWorld() {
       {hint && <p className="world-hint furin-hint">奥の鳥居へは、ホストがみんなを案内します</p>}
 
       {me.role === 'host' && (
-        <button className="world-action world-action--torii furin-walk" onClick={walk} disabled={walking}>
+        <button className="world-action world-action--torii furin-walk" onClick={walk} disabled={walking || film !== 'idle'}>
           <span aria-hidden>⛩️</span> 奥の鳥居へすすむ
         </button>
       )}

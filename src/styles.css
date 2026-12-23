@@ -1433,3 +1433,12 @@ button:disabled { cursor: default; }
   .furin-tools .chip { padding: 4px 10px; font-size: 11px; }
   .furin-walk { bottom: calc(42px + var(--safe-b)); }
 }
+/* 奥の鳥居へ歩いていく映像（全員の画面で流れる） */
+.furin-film {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 6; background: #070814;
+  opacity: 0; pointer-events: none; transition: opacity 0.7s ease, filter 1s ease;
+}
+.furin-film.is-playing { opacity: 1; }
+.furin-film.is-ending { opacity: 1; filter: brightness(1.6) saturate(0.8); }
+.room:has(.furin-film.is-playing) .reactions, .room:has(.furin-film.is-playing) .people,
+.room:has(.furin-film.is-ending) .reactions, .room:has(.furin-film.is-ending) .people { opacity: 0; transition: opacity 0.6s; pointer-events: none; }
