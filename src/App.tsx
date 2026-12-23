@@ -1,3 +1,4 @@
+import { FilmOverlay } from './ui/FilmOverlay';
 import { track, source } from './analytics';
 import { TRIAL } from './config/app';
 import { WORLDS } from './data/worlds';
@@ -107,6 +108,8 @@ export function App() {
   const [me, setMe] = useState<Participant | null>(() => loadMe(roomId));
   const [entered, setEntered] = useState(false);
   const [panel, setPanel] = useState<Panel>(null);
+  // 入室ボタンを押して焚き火に入るときは、根のトンネルをくぐる映像から（自分の画面だけ）
+  const [intro, setIntro] = useState(false);
 
   const enter = (p: Participant, fromClick = false) => {
     // 入室ボタンを押した瞬間から、焚き火の音を鳴らす（音はいつでも消せる）
@@ -123,6 +126,7 @@ export function App() {
     if (p.role === 'host' && !store.getState().startedAt) store.dispatch({ type: 'start', at: Date.now() });
     setMe(p);
     setEntered(true);
+    if (fromClick && store.getState().world === 'campfire') setIntro(true);
   };
 
   // 開いた数と、どこから来たか
@@ -167,6 +171,7 @@ export function App() {
           <ReactionBar />
         </div>
         <Narration />
+        {intro && <FilmOverlay src="assets/campfire/arrive.mp4" poster="assets/campfire/arrive-poster.jpg" onDone={() => setIntro(false)} skip maxMs={15000} />}
         {!TRIAL && <VoiceGuide />}
         {panel === 'map' && <WorldAtlas onClose={close} />}
         {panel === 'record' && <RecordSheet onClose={close} />}

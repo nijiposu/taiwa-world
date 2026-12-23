@@ -1,3 +1,4 @@
+import { FilmOverlay } from '../ui/FilmOverlay';
 import { useEffect, useRef, useState } from 'react';
 import { sound } from '../audio/sound';
 import { getPan, setPan } from '../engine/cover';
@@ -38,6 +39,11 @@ function overflowOf(stage: HTMLElement) {
   return box ? box.offsetWidth - stage.clientWidth : 0;
 }
 
+/** この道すじで移動するときは、ベールのかわりに映像を流す（全員の画面で） */
+const ROUTE_FILMS: { from: WorldId; to: WorldId; src: string; poster: string }[] = [
+  { from: 'campfire', to: 'nagori', src: 'assets/nagori/look-up.mp4', poster: 'assets/nagori/look-up-poster.jpg' },
+];
+
 const FADE_OUT = 900;
 const HOLD = 1600;
 
@@ -53,6 +59,7 @@ export function WorldStage() {
   const [phase, setPhase] = useState<Phase>('idle');
   const [target, setTarget] = useState<WorldId>(world);
   const timers = useRef<number[]>([]);
+  const [film, setFilm] = useState<(typeof ROUTE_FILMS)[number] | null>(null);
 
   const stageRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; pan: number; overflow: number; moved: boolean } | null>(null);
@@ -107,6 +114,8 @@ export function WorldStage() {
   useEffect(() => {
     if (world === shown && phase === 'idle') return;
     timers.current.forEach(clearTimeout);
+    const route = ROUTE_FILMS.find((r) => r.from === shown && r.to === world);
+    if (route) setFilm(route);
     setTarget(world);
     setPhase('leaving');
     sound.whoosh();
@@ -135,6 +144,7 @@ export function WorldStage() {
       onPointerCancel={() => (drag.current = null)}
     >
       <View key={shown} />
+      {film && <FilmOverlay key={film.src} src={film.src} poster={film.poster} onDone={() => setFilm(null)} maxMs={11000} />}
       {hint && (
         <div className="pan-hint" aria-hidden>
           <span>←</span> 左右にスワイプして、見渡せます <span>→</span>
