@@ -5,7 +5,7 @@ import { displayName } from '../data/seats';
 import { keepsake } from '../state/actions';
 import { useActionEffect, useDispatch, useMe, useSession } from '../state/RoomContext';
 import type { AmbientScene } from './AmbientScene';
-import { DepthPicture, askTiltPermission, nearness, tiltNeedsPermission } from './DepthPicture';
+import { DepthPicture, askTiltPermission, gustPicture, nearness, tiltNeedsPermission } from './DepthPicture';
 import { ImageWorld } from './ImageWorld';
 
 const PATH = worldAssets.furin.scenes?.path;
@@ -100,6 +100,7 @@ export function FurinWorld() {
   const blow = (strength: number, notes: number, seconds: number, volume: number) => {
     setWind({ key: Date.now(), strength });
     sceneRef.current?.gust(strength);
+    gustPicture(strength);
     sound.breeze(notes, seconds, volume);
   };
 
@@ -196,7 +197,7 @@ export function FurinWorld() {
 
   const stage = (
     <>
-      {PATH && <DepthPicture src={PATH} vp={VP} aspect={FURIN_ASPECT} />}
+      {PATH && <DepthPicture src={PATH} vp={VP} aspect={FURIN_ASPECT} swayTop={0.5} />}
       {/* 風鈴の天井：どこに触れても、そこの風鈴が鳴る */}
       <button className="furin-sky" onClick={ring} aria-label="風鈴に触れる" />
       {/* 奥の鳥居 */}
