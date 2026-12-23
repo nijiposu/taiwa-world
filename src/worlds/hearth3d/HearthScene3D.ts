@@ -329,7 +329,8 @@ export class HearthScene3D {
 
     this.buildGround();
     this.buildBackdrop(opts.backdrop);
-    this.buildTrees();
+    // パノラマの森絵があれば幹は絵にまかせる。無いときだけ3Dの幹を立てる
+    if (!opts.backdrop?.includes('forest3d')) this.buildTrees();
     this.buildHearth();
     this.buildFlies();
 
@@ -445,19 +446,39 @@ export class HearthScene3D {
     if (!src) return;
     new THREE.TextureLoader().load(src, (t) => {
       t.colorSpace = THREE.SRGBColorSpace;
-      const keep = 0.5; // 絵の上半分（森と灯り）だけ使う。下の地面と火は3Dで置く
+      // 森だけのパノラマ絵（forest3d）は全部使う。予備の焚き火の絵なら上半分だけ
+      const keep = src.includes('forest3d') ? 1 : 0.5;
       t.repeat.set(-1, keep);
       t.offset.set(1, 1 - keep);
       t.wrapS = THREE.RepeatWrapping;
       const aspect = (t.image.width / (t.image.height * keep)) || 2.8;
       const R = 30;
-      const L = 2.5;
+      const L = keep === 1 ? 3.3 : 2.5;
       const H = (R * L) / aspect;
       const geo = new THREE.CylinderGeometry(R, R, H, 80, 1, true, Math.PI - L / 2, L);
-      const mat = new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, color: '#d8ccd8', fog: true });
+      const mat = new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, color: keep === 1 ? '#e6dcea' : '#d8ccd8', fog: keep !== 1 });
       const wall = new THREE.Mesh(geo, mat);
-      wall.position.y = H / 2 - 2.5;
+      // パノラマ絵は、ランタンと吊り橋のあたりが目の高さに来るよう、下を地面にうずめる
+      wall.position.y = keep === 1 ? H * 0.05 : H / 2 - 2.5;
       this.scene.add(wall);
+      // 絵の足もとと地面のさかいを、夜霧でぼかす
+      const c = document.createElement('canvas');
+      c.width = 4;
+      c.height = 128;
+      const g = c.getContext('2d')!;
+      const grad = g.createLinearGradient(0, 0, 0, 128);
+      grad.addColorStop(0, 'rgba(36,26,54,0)');
+      grad.addColorStop(0.6, 'rgba(36,26,54,.7)');
+      grad.addColorStop(1, 'rgba(30,22,40,1)');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 4, 128);
+      const mist = new THREE.CanvasTexture(c);
+      const band = new THREE.Mesh(
+        new THREE.CylinderGeometry(R - 1, R - 1, 3.2, 80, 1, true, Math.PI - L / 2 - 0.2, L + 0.4),
+        new THREE.MeshBasicMaterial({ map: mist, side: THREE.BackSide, transparent: true, depthWrite: false, fog: false }),
+      );
+      band.position.y = 0.9;
+      this.scene.add(band);
     });
   }
 

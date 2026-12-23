@@ -39,7 +39,7 @@ export default function Hearth3DWorld() {
     let s: HearthScene3D;
     try {
       s = new HearthScene3D(canvas, {
-        backdrop: IMG.hiroba && assetUrl(IMG.hiroba),
+        backdrop: assetUrl('assets/campfire/forest3d.webp'),
         sprout: IMG.sit && assetUrl(IMG.sit),
         sleep: IMG.sleep && assetUrl(IMG.sleep),
         peek: IMG.peek && assetUrl(IMG.peek),
