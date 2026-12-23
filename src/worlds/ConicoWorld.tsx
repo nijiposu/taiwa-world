@@ -34,7 +34,8 @@ type Glass = Drink['glass'];
 
 /** 扉のベル（素材の音。無ければ合成のカランコロン） */
 function doorBell() {
-  if (!sound.sample('conico', 'door', 1)) sound.doorBell();
+  // 効果音の音量設定（ふだん 0.1）に合わせつつ、扉の場面ではしっかり聞こえるように大きめに
+  if (!sound.sample('conico', 'door', 6)) sound.doorBell();
 }
 
 /** 黒板のメニュー（絵に書かれている5つ） */
@@ -156,8 +157,8 @@ export function SakamichiWorld() {
     if (!v) return zoomIn();
     belled.current = false;
     v.currentTime = 0;
-    v.volume = Math.min(1, 0.3 + sound.musicVolume * 2);
-    v.muted = !sound.enabled;
+    // 映像の音は使わない（扉のベルは別の音で鳴らす）
+    v.muted = true;
     setEntering(true);
     setFilm(true);
     arrive(FILM_MAX_MS);
