@@ -1519,7 +1519,7 @@ button:disabled { cursor: default; }
 @keyframes note-rise { 0% { opacity: 0; transform: translate(-50%, 0) rotate(-8deg); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(-20%, -260%) rotate(10deg); } }
 
 .conico-glass {
-  position: absolute; width: 3.4%; transform: translate(-50%, -94%); border: 0; padding: 0; background: none; cursor: pointer;
+  position: absolute; width: 4.2%; transform: translate(-50%, -97%); border: 0; padding: 0; background: none; cursor: pointer;
   animation: glass-set 0.7s cubic-bezier(.2,.9,.3,1.2) both;
 }
 .conico-glass__lift { display: block; transform-origin: 50% 100%; }
@@ -1662,3 +1662,17 @@ button:disabled { cursor: default; }
   .conico-panel--menu .conico-menu-art { display: none; }
   .conico-panel--menu .conico-menu { display: grid; }
 }
+/* コニコ（全身）：カウンターの前、床に立つ */
+.conico-staff--full { overflow: visible; }
+.conico-staff--full::after {
+  content: ''; position: absolute; left: 50%; bottom: -1%; width: 90%; height: 5%; transform: translateX(-50%); z-index: -1;
+  border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, 0.5), transparent);
+}
+.conico-staff--full img { transform-origin: 50% 100%; filter: drop-shadow(0 0 12px rgba(255, 200, 140, 0.25)) brightness(0.95) sepia(0.08); }
+@keyframes staff-breathe { 50% { transform: scaleY(1.008) rotate(0.4deg); } }
+/* グラスのきらめき */
+.conico-twinkle { transform-box: fill-box; transform-origin: center; animation: twinkle 2.4s ease-in-out infinite; }
+.conico-twinkle--2 { animation-delay: 1.2s; }
+@keyframes twinkle { 0%, 100% { opacity: 0; transform: scale(0.4); } 50% { opacity: 1; transform: scale(1); } }
+.conico-make__preview { width: 92px !important; padding: 6px; border-radius: 14px; background: radial-gradient(circle at 50% 60%, rgba(255, 210, 150, 0.22), transparent 70%); }
+.conico-garnish-icon { width: 24px; height: 30px; display: block; }

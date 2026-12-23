@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { sound } from '../audio/sound';
 import { assetUrl, worldAssets } from '../config/assets';
 import { SEATS, displayName } from '../data/seats';
@@ -76,58 +76,184 @@ const GLASSES: { id: Glass; label: string }[] = [
   { id: 'cocktail', label: 'カクテル' },
   { id: 'flute', label: 'フルート' },
 ];
-const GARNISHES = ['', '🍋', '🍒', '🌿', '⭐', '🌸', '🍓'];
+const GARNISHES = ['', '🍋', '🍊', '🍒', '🌿', '🍓', '🌸', '⭐'];
 
 /** カウンターの上の、席ごとのグラスの置き場（店内の絵の %）。カウンターは右へ下がっている。
  * 縦長の携帯でも全部が見えるよう、まん中に寄せる（ランタンのところはあける） */
-const SLOT_X = [42.5, 47, 55.5, 58.5];
+const SLOT_X = [41, 45.5, 50, 54.5];
 function slotOf(seatIndex: number) {
   const x = SLOT_X[seatIndex % SLOT_X.length];
   return { left: x, top: 52.6 + (x - 30) * 0.24 };
 }
 
-/** グラスの絵 */
-export function GlassArt({ glass, color, garnish, pouring = false }: { glass: Glass; color: string; garnish: string; pouring?: boolean }) {
-  const liquid = pouring ? 'conico-liquid is-pouring' : 'conico-liquid';
-  const rim = 'rgba(255,248,235,.75)';
+/** かざり（絵文字で保存しているので、その絵文字ごとに絵を描く） */
+function Garnish({ kind, glass, top }: { kind: string; glass: Glass; top: number }) {
+  // かざりを置く位置：グラスのふちの右上
+  const rimX = glass === 'cocktail' ? 47 : glass === 'flute' ? 37 : glass === 'rock' ? 47 : 44;
+  const rimY = top;
+  switch (kind) {
+    case '🍋':
+    case '🍊': {
+      const peel = kind === '🍋' ? '#f4d03f' : '#f0922e';
+      const flesh = kind === '🍋' ? '#fff3a0' : '#ffc46a';
+      return (
+        <g transform={`translate(${rimX} ${rimY}) rotate(-18)`}>
+          <circle r="9" fill={peel} />
+          <circle r="7.4" fill={flesh} />
+          {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+            <path key={i} d="M0 0 L6.6 -1.4 A6.8 6.8 0 0 1 6.6 1.4 Z" transform={`rotate(${i * 45})`} fill={peel} opacity=".35" />
+          ))}
+          <circle r="1.2" fill="#fff8d8" />
+          <path d="M-6 -4 A8 8 0 0 1 3 -8" stroke="#fff" strokeWidth="1" fill="none" opacity=".7" />
+        </g>
+      );
+    }
+    case '🍒':
+      return (
+        <g transform={`translate(${rimX - 6} ${rimY - 2})`}>
+          <path d="M2 -2 Q6 -14 14 -18" stroke="#5a7a2a" strokeWidth="1.3" fill="none" />
+          <circle cx="1" cy="1" r="5" fill="#c81e3c" />
+          <circle cx="-0.8" cy="-0.8" r="1.6" fill="#fff" opacity=".7" />
+        </g>
+      );
+    case '🍓':
+      return (
+        <g transform={`translate(${rimX} ${rimY}) rotate(20)`}>
+          <path d="M0 -7 Q7 -6 6 1 Q4 8 0 10 Q-4 8 -6 1 Q-7 -6 0 -7 Z" fill="#e23a4e" />
+          <path d="M-5 -6 L-1 -4 L0 -9 L1 -4 L5 -6 L2 -3 Z" fill="#4e8a2e" />
+          {[[-2, -1], [2, 0], [0, 3], [-3, 4], [3, 4]].map(([x, y], i) => (
+            <circle key={i} cx={x} cy={y} r=".6" fill="#ffe08a" />
+          ))}
+        </g>
+      );
+    case '🌿':
+      return (
+        <g transform={`translate(${rimX - 14} ${rimY + 4})`}>
+          <path d="M2 10 Q3 -6 10 -20" stroke="#4f7a32" strokeWidth="1.4" fill="none" />
+          {[
+            [4, 0, -40],
+            [7, -8, 30],
+            [6, -12, -50],
+            [9, -18, 20],
+          ].map(([x, y, r], i) => (
+            <path key={i} d="M0 0 Q5 -4 10 0 Q5 4 0 0 Z" transform={`translate(${x} ${y}) rotate(${r})`} fill={i % 2 ? '#7cc25a' : '#5aa040'} />
+          ))}
+        </g>
+      );
+    case '🌸':
+      return (
+        <g transform={`translate(${rimX - 14} ${rimY + 2})`}>
+          {[0, 1, 2, 3, 4].map((i) => (
+            <ellipse key={i} cx="0" cy="-4" rx="3" ry="4.4" fill="#f7c4da" stroke="#e48fb4" strokeWidth=".5" transform={`rotate(${i * 72})`} />
+          ))}
+          <circle r="2" fill="#ffd86a" />
+        </g>
+      );
+    case '⭐':
+      return (
+        <g transform={`translate(${rimX - 4} ${rimY - 6})`}>
+          <path d="M0 -8 L2.4 -2.4 L8 -2 L3.6 1.8 L5 7.6 L0 4.4 L-5 7.6 L-3.6 1.8 L-8 -2 L-2.4 -2.4 Z" fill="#ffd86a" stroke="#e0a83a" strokeWidth=".8" />
+          <circle cx="-1.5" cy="-2" r="1" fill="#fff" opacity=".8" />
+        </g>
+      );
+    default:
+      return null;
+  }
+}
+
+/** かざりだけの小さな絵（つくる画面の選択肢） */
+function GarnishIcon({ kind }: { kind: string }) {
+  // かざりごとの中心（Garnish の描く位置）
+  const c = ({ '🍒': [44, -8], '🍓': [44, 1], '🌿': [37, -2], '🌸': [30, 2], '⭐': [40, -6] } as Record<string, number[]>)[kind] ?? [44, 0];
   return (
-    <svg className="conico-glass-art" viewBox="0 0 40 72" aria-hidden>
-      {glass === 'high' && (
+    <svg className="conico-garnish-icon" viewBox={`${c[0] - 12} ${c[1] - 14} 24 28`} aria-hidden>
+      <Garnish kind={kind} glass="high" top={0} />
+    </svg>
+  );
+}
+
+/** グラスの絵（ガラスの光・氷・泡・かざり） */
+export function GlassArt({ glass, color, garnish, pouring = false }: { glass: Glass; color: string; garnish: string; pouring?: boolean }) {
+  const id = useId().replace(/:/g, '');
+  const liquid = pouring ? 'conico-liquid is-pouring' : 'conico-liquid';
+  const rim = 'rgba(255,250,238,.85)';
+  // グラスの形：外形・中身・ふちの高さ
+  const shape = {
+    high: { body: 'M12 22 L15 93 Q30 97 45 93 L48 22', fill: 'M14 36 L16.4 91 Q30 94.5 43.6 91 L46 36 Z', surf: [30, 36, 16], rimY: 22, rimRx: 18 },
+    rock: { body: 'M7 48 L10 92 Q30 97 50 92 L53 48', fill: 'M9 60 L11 90 Q30 94 49 90 L51 60 Z', surf: [30, 60, 21], rimY: 48, rimRx: 23 },
+    cocktail: { body: 'M5 36 Q30 76 55 36', fill: 'M9 42 Q30 70 51 42 Z', surf: [30, 42, 21], rimY: 36, rimRx: 25 },
+    flute: { body: 'M21 12 L39 12 L37 58 Q30 66 23 58 Z', fill: 'M22 24 L38 24 L36.4 57 Q30 63 23.6 57 Z', surf: [30, 24, 8], rimY: 12, rimRx: 9 },
+  }[glass];
+  const [sx, sy, srx] = shape.surf;
+  return (
+    <svg className="conico-glass-art" viewBox="0 0 60 100" aria-hidden>
+      <defs>
+        <linearGradient id={`l${id}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={color} stopOpacity=".75" />
+          <stop offset=".55" stopColor={color} stopOpacity=".92" />
+          <stop offset="1" stopColor={color} stopOpacity="1" />
+        </linearGradient>
+        <radialGradient id={`g${id}`} cx=".5" cy=".7" r=".6">
+          <stop offset="0" stopColor="#fff6d8" stopOpacity=".55" />
+          <stop offset="1" stopColor="#fff6d8" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id={`s${id}`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#fff" stopOpacity=".28" />
+          <stop offset=".25" stopColor="#fff" stopOpacity=".06" />
+          <stop offset=".8" stopColor="#fff" stopOpacity=".04" />
+          <stop offset="1" stopColor="#fff" stopOpacity=".22" />
+        </linearGradient>
+      </defs>
+      {/* 置いたところの影と、グラスごしの色の映りこみ */}
+      <ellipse cx="30" cy="97" rx="19" ry="2.6" fill="rgba(0,0,0,.35)" />
+      <ellipse cx="30" cy="97" rx="12" ry="1.6" fill={color} opacity=".35" />
+
+      {/* 中身（注ぐと下から満ちる） */}
+      <g className={liquid}>
+        <path d={shape.fill} fill={`url(#l${id})`} />
+        <path d={shape.fill} fill={`url(#g${id})`} />
+        {(glass === 'high' || glass === 'rock') && (
+          <>
+            <rect x={glass === 'rock' ? 15 : 17} y={shape.surf[1] - 4} width="12" height="12" rx="2.5" fill="rgba(255,255,255,.38)" stroke="rgba(255,255,255,.75)" strokeWidth=".8" transform={`rotate(-10 ${glass === 'rock' ? 21 : 23} ${shape.surf[1] + 2})`} />
+            <rect x={glass === 'rock' ? 30 : 29} y={shape.surf[1] + 3} width="11" height="11" rx="2.5" fill="rgba(255,255,255,.3)" stroke="rgba(255,255,255,.65)" strokeWidth=".8" transform={`rotate(12 ${glass === 'rock' ? 35 : 34} ${shape.surf[1] + 8})`} />
+            {glass === 'high' && <rect x="20" y={shape.surf[1] + 16} width="10" height="10" rx="2.5" fill="rgba(255,255,255,.22)" stroke="rgba(255,255,255,.5)" strokeWidth=".7" transform={`rotate(6 25 ${shape.surf[1] + 21})`} />}
+          </>
+        )}
+        {/* 泡 */}
+        {glass !== 'cocktail' &&
+          [0, 1, 2, 3].map((i) => (
+            <circle key={i} className="conico-bubble" cx={22 + i * 5} cy={glass === 'flute' ? 54 : 86} r={i % 2 ? 0.9 : 1.2} fill="rgba(255,255,255,.85)" style={{ animationDelay: `${i * 0.55}s` }} />
+          ))}
+        <ellipse cx={sx} cy={sy} rx={srx} ry={glass === 'flute' ? 1.4 : 2.4} fill="#fff" opacity=".35" />
+      </g>
+
+      {/* ガラス */}
+      <path d={glass === 'cocktail' ? 'M5 36 Q30 76 55 36 Z' : shape.body + ' Z'} fill={`url(#s${id})`} />
+      <path d={shape.body} fill="none" stroke={rim} strokeWidth="1.3" strokeLinejoin="round" />
+      <ellipse cx="30" cy={shape.rimY} rx={shape.rimRx} ry={glass === 'flute' ? 1.6 : 2.6} fill="rgba(255,255,255,.08)" stroke={rim} strokeWidth="1.1" />
+      {/* 脚 */}
+      {(glass === 'cocktail' || glass === 'flute') && (
         <>
-          <rect className={liquid} x="11" y="22" width="18" height="44" rx="1.5" fill={color} opacity=".85" />
-          <rect x="11" y="27" width="6" height="6" rx="1" fill="rgba(255,255,255,.45)" />
-          <rect x="18" y="38" width="6" height="6" rx="1" fill="rgba(255,255,255,.35)" />
-          <path d="M10 10 L10 67 Q20 70 30 67 L30 10" fill="rgba(255,255,255,.08)" stroke={rim} strokeWidth="1.4" />
+          <path d={glass === 'cocktail' ? 'M30 56 L30 92' : 'M30 63 L30 92'} stroke={rim} strokeWidth="1.6" />
+          <ellipse cx="30" cy="93.5" rx="12" ry="2.6" fill="rgba(255,255,255,.12)" stroke={rim} strokeWidth="1.1" />
         </>
       )}
-      {glass === 'rock' && (
-        <>
-          <rect className={liquid} x="8" y="44" width="24" height="22" rx="1.5" fill={color} opacity=".85" />
-          <rect x="11" y="42" width="8" height="8" rx="1.5" fill="rgba(255,255,255,.5)" transform="rotate(-8 15 46)" />
-          <rect x="20" y="46" width="7" height="7" rx="1.5" fill="rgba(255,255,255,.4)" transform="rotate(10 23 49)" />
-          <path d="M6 36 L7 67 Q20 70 33 67 L34 36" fill="rgba(255,255,255,.08)" stroke={rim} strokeWidth="1.4" />
-        </>
-      )}
-      {glass === 'cocktail' && (
-        <>
-          <path className={liquid} d="M7 17 L33 17 L20 37 Z" fill={color} opacity=".9" />
-          <path d="M3 12 L37 12 L20 39 Z M20 39 L20 64 M11 67 Q20 63 29 67" fill="rgba(255,255,255,.06)" stroke={rim} strokeWidth="1.4" />
-        </>
-      )}
-      {glass === 'flute' && (
-        <>
-          <path className={liquid} d="M15 18 L25 18 L24 42 Q20 46 16 42 Z" fill={color} opacity=".88" />
-          <path d="M14 6 L26 6 L25 42 Q20 48 15 42 Z M20 46 L20 64 M13 67 Q20 63 27 67" fill="rgba(255,255,255,.06)" stroke={rim} strokeWidth="1.4" />
-        </>
-      )}
-      {/* 泡 */}
-      {glass !== 'cocktail' &&
-        [0, 1, 2].map((i) => <circle key={i} className="conico-bubble" cx={16 + i * 4} cy={60} r="1" fill="rgba(255,255,255,.8)" style={{ animationDelay: `${i * 0.7}s` }} />)}
-      {garnish && (
-        <text x={glass === 'cocktail' ? 31 : 29} y={glass === 'rock' ? 40 : glass === 'cocktail' ? 15 : 12} fontSize="11" textAnchor="middle">
-          {garnish}
-        </text>
-      )}
+      {/* 厚い底 */}
+      {(glass === 'high' || glass === 'rock') && <path d={glass === 'rock' ? 'M10.4 88 Q30 92 49.6 88' : 'M15.6 88 Q30 91.5 44.4 88'} stroke="rgba(255,255,255,.45)" strokeWidth="2.4" fill="none" />}
+      {/* 光の筋 */}
+      <path
+        d={glass === 'cocktail' ? 'M12 40 Q18 50 24 55' : glass === 'flute' ? 'M24 16 L24.6 50' : glass === 'rock' ? 'M12 53 L13.6 86' : 'M16.5 27 L18.4 86'}
+        stroke="#fff"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        opacity=".55"
+      />
+
+      <Garnish kind={garnish} glass={glass} top={shape.rimY} />
+
+      {/* きらめき */}
+      <path className="conico-twinkle" d="M54 30 l1.2 3.2 l3.2 1.2 l-3.2 1.2 l-1.2 3.2 l-1.2 -3.2 l-3.2 -1.2 l3.2 -1.2 Z" fill="#fff4c8" />
+      <path className="conico-twinkle conico-twinkle--2" d="M6 66 l.9 2.4 l2.4 .9 l-2.4 .9 l-.9 2.4 l-.9 -2.4 l-2.4 -.9 l2.4 -.9 Z" fill="#fff4c8" />
     </svg>
   );
 }
@@ -401,15 +527,15 @@ export function ConicoWorld() {
       <button className="hotspot conico-board" style={{ left: '5.5%', top: '63%', width: '11%', height: '22%' }} onClick={() => setPanel('menu')} aria-label="本日のおすすめ" />
       {/* 店員さん：話しかけると、ひとこと（みんなの画面で） */}
       <button
-        className="conico-staff"
-        style={{ left: '34%', top: '31%', width: '12.3%', height: '22%' }}
+        className="conico-staff conico-staff--full"
+        style={{ left: '25%', top: '35%', width: '13.8%' }}
         onClick={() => dispatch({ type: 'fx', world: 'conico', fx: 'staff', value: 1 + Math.floor(Math.random() * (STAFF_LINES.length - 1)) })}
         aria-label="コニコに話しかける"
       >
         <img src={assetUrl(STAFF)} alt="" draggable={false} />
       </button>
       {say && (
-        <span key={say.key} className="conico-say" style={{ left: '38.5%', top: '33%' }} role="status">
+        <span key={say.key} className="conico-say" style={{ left: '31.5%', top: '40%' }} role="status">
           {say.sticker && <img className="conico-say__sticker" src={STICKER(say.sticker)} alt="" aria-hidden />}
           <small>コニコ</small>
           {say.text}
@@ -584,7 +710,7 @@ export function ConicoWorld() {
                 <span className="conico-pick">
                   {GARNISHES.map((g) => (
                     <button type="button" key={g || 'none'} className={garnish === g ? 'is-on' : ''} onClick={() => setGarnish(g)}>
-                      {g || 'なし'}
+                      {g ? <GarnishIcon kind={g} /> : 'なし'}
                     </button>
                   ))}
                 </span>
