@@ -336,7 +336,7 @@ export function HearthWorld() {
   );
 }
 
-function MarshmallowIcon() {
+export function MarshmallowIcon() {
   return (
     <svg viewBox="0 0 40 40" aria-hidden>
       <line x1="6" y1="34" x2="26" y2="14" stroke="#8a5a32" strokeWidth="2.4" strokeLinecap="round" />
@@ -346,7 +346,7 @@ function MarshmallowIcon() {
   );
 }
 
-function SparklerIcon() {
+export function SparklerIcon() {
   return (
     <svg viewBox="0 0 40 40" aria-hidden>
       <line x1="10" y1="36" x2="22" y2="16" stroke="#8a8080" strokeWidth="2" strokeLinecap="round" />
@@ -362,7 +362,7 @@ function SparklerIcon() {
   );
 }
 
-function MugIcon() {
+export function MugIcon() {
   return (
     <svg viewBox="0 0 40 40" aria-hidden>
       <path d="M9 12 h18 v18 a4 4 0 0 1 -4 4 h-10 a4 4 0 0 1 -4 -4 z" fill="#c98a3c" stroke="#7a4a1c" strokeWidth="1.4" />

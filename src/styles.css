@@ -1716,3 +1716,5 @@ button:disabled { cursor: default; }
 }
 @media (max-width: 720px) { .hearth3d-toggle { left: 10px; bottom: calc(150px + var(--safe-b)); } }
 @media (max-height: 500px) and (orientation: landscape) { .hearth3d-toggle { bottom: calc(52px + var(--safe-b)); } }
+.hearth3d__mug { display: block; width: 38px; height: 38px; animation: h3d-pop 3s ease both; }
+.hearth3d__mug svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.5)); }

@@ -8,7 +8,9 @@ import type { ReactionEvent, SeatId } from '../../state/types';
 import { Avatar } from '../../ui/Avatar';
 import { ReactionIcon } from '../../ui/ReactionIcon';
 import { useVoice } from '../../voice/VoiceContext';
-import { useReactionEffects } from '../useReactionEffects';
+import { pick } from '../../state/util';
+import { track } from '../../analytics';
+import { MarshmallowIcon, MugIcon, SparklerIcon } from '../HearthWorld';
 import { HearthScene3D } from './HearthScene3D';
 
 const IMG = worldAssets.campfire.scenes ?? {};
@@ -27,20 +29,29 @@ export default function Hearth3DWorld() {
   const online = useOnline();
   const { speaking } = useVoice();
   const [now, setNow] = useState(Date.now());
-  useReactionEffects('campfire', scene);
+  const warmth = useSession((s) => s.reactionCount.campfire);
+  const [toast, setToast] = useState(0);
+  const playCool = useRef(0);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     let s: HearthScene3D;
     try {
-      s = new HearthScene3D(canvas, { backdrop: IMG.hiroba && assetUrl(IMG.hiroba), sprout: IMG.sit && assetUrl(IMG.sit) });
+      s = new HearthScene3D(canvas, {
+        backdrop: IMG.hiroba && assetUrl(IMG.hiroba),
+        sprout: IMG.sit && assetUrl(IMG.sit),
+        sleep: IMG.sleep && assetUrl(IMG.sleep),
+        peek: IMG.peek && assetUrl(IMG.peek),
+        walk: IMG.walk && assetUrl(IMG.walk),
+      });
     } catch {
       setFailed(true);
       return;
     }
     s.start();
     setScene(s);
+    if (import.meta.env.DEV) (window as unknown as { __h3d: HearthScene3D }).__h3d = s;
     const ro = new ResizeObserver(() => s.resize());
     ro.observe(canvas);
     // 名札を、芽の子の頭の上に合わせて動かす
@@ -61,6 +72,28 @@ export default function Hearth3DWorld() {
   const seatKeys = SEATS.filter((x) => participants[x.seat]).map((x) => x.seat);
   useEffect(() => scene?.setSeats(seatKeys), [scene, seatKeys.join(',')]);
   useEffect(() => scene?.setSpeaking(speaking), [scene, speaking.join(',')]);
+  useEffect(() => scene?.setWarmth(warmth), [scene, warmth]);
+
+  // ぼんやり眺めていても、ときどき何かが起きる（自分の画面だけ）
+  useEffect(() => {
+    if (!scene) return;
+    let timer = 0;
+    const next = () => {
+      timer = window.setTimeout(() => {
+        const ev = pick(['walk', 'peek', 'pop', 'gust', 'peek'] as const);
+        if (ev === 'walk') scene.walk();
+        if (ev === 'peek') scene.peek();
+        if (ev === 'pop') {
+          scene.pop();
+          sound.sample('campfire', 'fire', 0.35);
+        }
+        if (ev === 'gust') scene.gust();
+        next();
+      }, 7000 + Math.random() * 9000);
+    };
+    next();
+    return () => window.clearTimeout(timer);
+  }, [scene]);
 
   // ふきだしを消すための時計
   useEffect(() => {
@@ -75,15 +108,55 @@ export default function Hearth3DWorld() {
       scene.hop(key);
       sound.sample('campfire', 'tap', 0.5);
     };
+    scene.onNpcTap = (who) => (who === 'peek' ? sound.pop(1.6) : sound.sample('campfire', 'tap', 0.5));
   }, [scene, dispatch]);
 
   useActionEffect((action) => {
-    if (!scene || action.type !== 'fx' || action.world !== 'campfire') return;
+    if (!scene) return;
+    if (action.type === 'react' && action.event.world === 'campfire') {
+      scene.reaction(action.event.reaction);
+      scene.hop(action.event.seat);
+      sound.reaction(action.event.reaction);
+    }
+    if (action.type === 'drawTopic' && action.drawn.world === 'campfire') {
+      scene.spiral();
+      sound.sample('campfire', 'insight', 0.6) || sound.bell();
+    }
+    if (action.type !== 'fx' || action.world !== 'campfire') return;
     if (action.fx === 'poke') {
       scene.poke(action.value ?? 0);
       sound.sample('campfire', 'fire', Math.min(1, 0.5 + (action.value ?? 0) * 0.1)) || sound.pop(0.7);
     }
+    const seat = SEATS[action.value ?? 0]?.seat;
+    if (seat && (action.fx === 'marshmallow' || action.fx === 'marshmallow-burn')) {
+      scene.marshmallow(seat, action.fx === 'marshmallow-burn');
+      sound.sample('campfire', 'tap', 0.4);
+    }
+    if (seat && action.fx === 'sparkler') {
+      scene.sparkler(seat);
+      sound.sample('campfire', 'fire', 0.3);
+    }
+    if (action.fx === 'toast') {
+      scene.toast();
+      const t = Date.now();
+      setToast(t);
+      window.setTimeout(() => setToast((cur) => (cur === t ? 0 : cur)), 3000);
+      sound.chime(2, undefined, 0.6);
+      window.setTimeout(() => sound.chime(3, undefined, 0.5), 700);
+      window.setTimeout(() => sound.chime(1, undefined, 0.4), 760);
+    }
   });
+
+  const play = (kind: 'marshmallow' | 'sparkler' | 'toast', label: string) => {
+    const t = Date.now();
+    if (t - playCool.current < 1500) return;
+    playCool.current = t;
+    track('play', label);
+    const seatNo = SEATS.findIndex((s) => s.seat === me.seat);
+    if (kind === 'marshmallow') dispatch({ type: 'fx', world: 'campfire', fx: Math.random() < 0.3 ? 'marshmallow-burn' : 'marshmallow', value: seatNo });
+    else if (kind === 'sparkler') dispatch({ type: 'fx', world: 'campfire', fx: 'sparkler', value: seatNo });
+    else dispatch({ type: 'fx', world: 'campfire', fx: 'toast' });
+  };
 
   const lastOf = (seat: SeatId): ReactionEvent | undefined => {
     for (let i = reactions.length - 1; i >= 0; i--) if (reactions[i].seat === seat) return reactions[i];
@@ -105,6 +178,11 @@ export default function Hearth3DWorld() {
             ref={(el) => (labelRefs.current[s.seat] = el)}
             className={`hearth3d__label ${online.includes(s.seat) ? '' : 'is-away'} ${s.seat === me.seat ? 'is-me' : ''} ${speaking.includes(s.seat) ? 'is-speaking' : ''}`}
           >
+            {toast > 0 && (
+              <span key={toast} className="hearth3d__mug" aria-hidden>
+                <MugIcon />
+              </span>
+            )}
             {bubble && (
               <span key={last!.id} className="hearth3d__bubble" style={{ ['--c' as string]: bubble.color }}>
                 <ReactionIcon reaction={last!.reaction} world="campfire" />
@@ -118,6 +196,20 @@ export default function Hearth3DWorld() {
           </div>
         );
       })}
+      {/* 焚き火あそび（絵の焚き火と同じ道具） */}
+      <div className="campfire-play" onPointerDown={(e) => e.stopPropagation()}>
+        {(
+          [
+            ['marshmallow', 'マシュマロを焼く', <MarshmallowIcon key="m" />],
+            ['sparkler', '手持ち花火', <SparklerIcon key="s" />],
+            ['toast', 'みんなで乾杯', <MugIcon key="t" />],
+          ] as const
+        ).map(([kind, label, icon]) => (
+          <button key={kind} className="campfire-play__item" aria-label={label} title={label} onClick={() => play(kind, label)}>
+            {icon}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
