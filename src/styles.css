@@ -1676,3 +1676,20 @@ button:disabled { cursor: default; }
 @keyframes twinkle { 0%, 100% { opacity: 0; transform: scale(0.4); } 50% { opacity: 1; transform: scale(1); } }
 .conico-make__preview { width: 92px !important; padding: 6px; border-radius: 14px; background: radial-gradient(circle at 50% 60%, rgba(255, 210, 150, 0.22), transparent 70%); }
 .conico-garnish-icon { width: 24px; height: 30px; display: block; }
+/* ナゴリの樹：地下へ降りる映像と、本編への案内 */
+.nagori-film { z-index: 20; }
+.room:has(.nagori-film.is-playing) .world__overlay, .room:has(.nagori-film.is-ending) .world__overlay { opacity: 0; pointer-events: none; }
+.nagori-film.is-ending { filter: brightness(1.15) saturate(1.05); }
+.nagori-gate {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 21; width: min(420px, calc(100vw - 32px));
+  padding: 26px 24px 20px; text-align: center; color: #f6eefc; border-radius: 20px;
+  background: radial-gradient(circle at 50% 0%, rgba(255, 220, 160, 0.22), transparent 60%), rgba(30, 18, 52, 0.72);
+  border: 1px solid rgba(255, 225, 170, 0.45); box-shadow: 0 0 60px rgba(255, 200, 140, 0.35), 0 20px 50px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(6px); animation: gate-in 1.4s ease both;
+}
+@keyframes gate-in { from { opacity: 0; transform: translate(-50%, -44%) scale(0.96); } }
+.nagori-gate__lead { font-size: 22px; letter-spacing: 0.12em; margin: 0 0 6px; }
+.nagori-gate__sub { font-size: 13px; opacity: 0.8; margin: 0 0 18px; }
+.nagori-gate__go { display: block; text-decoration: none; margin-bottom: 10px; }
+.nagori-gate__back { background: none; border: 0; color: inherit; opacity: 0.75; font: inherit; font-size: 13px; cursor: pointer; text-decoration: underline; }
+.world-hint { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); margin: 0; padding: 8px 14px; border-radius: 999px; background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 13px; white-space: nowrap; }

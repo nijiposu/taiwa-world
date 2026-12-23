@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { sound } from '../audio/sound';
-import { worldAssets } from '../config/assets';
+import { assetUrl, worldAssets } from '../config/assets';
 import { displayName } from '../data/seats';
 import { keepsake } from '../state/actions';
 import { useActionEffect, useDispatch, useMe, useSession } from '../state/RoomContext';
@@ -11,6 +11,10 @@ import { FIRE, SPOTS, VILLAGE_ASPECT, VillageScene, type SpotName } from './Vill
 import { useReactionEffects } from './useReactionEffects';
 
 const IMG = worldAssets.nagori.scenes ?? {};
+/** 地下への入口から、樹の奥へ降りていく映像。その先は本編のゲームへ */
+const DESCENT_FILM = 'assets/nagori/descent.mp4';
+const DESCENT_POSTER = 'assets/nagori/descent-poster.jpg';
+export const NAGORI_GAME_URL = 'https://nagori.hokorobiya.com/';
 const AMBIENT = ['gust', 'lanterns', 'gust', 'library', 'stump'] as const;
 const SPOT_LABEL: Record<SpotName, string> = { stump: '切り株の芽', door: '樹の扉', cellar: '地下への入口', library: '書庫', cottage: '小屋', moon: '月' };
 
@@ -31,6 +35,42 @@ export function VillageWorld() {
   const participants = useSession((s) => s.participants);
   const [asking, setAsking] = useState(false);
   const [openLeaf, setOpenLeaf] = useState<string | null>(null);
+  // 降りていく映像：idle → playing → ending（最後の光の渦で止めて、本編への案内を出す）
+  const [film, setFilm] = useState<'idle' | 'playing' | 'ending'>('idle');
+  const filmRef = useRef<HTMLVideoElement>(null);
+  const [hint, setHint] = useState(false);
+
+  const playDescent = async () => {
+    const v = filmRef.current;
+    if (!v) return;
+    v.currentTime = 0;
+    v.volume = Math.min(1, 0.3 + sound.musicVolume * 2);
+    v.muted = !sound.enabled;
+    setFilm('playing');
+    try {
+      await v.play();
+    } catch {
+      try {
+        v.muted = true;
+        await v.play();
+      } catch {
+        setFilm('ending');
+      }
+    }
+  };
+  const closeDescent = () => {
+    filmRef.current?.pause();
+    setFilm('idle');
+  };
+  const descend = () => {
+    if (film !== 'idle') return;
+    if (me.role !== 'host') {
+      setHint(true);
+      window.setTimeout(() => setHint(false), 3200);
+      return;
+    }
+    dispatch({ type: 'fx', world: 'nagori', fx: 'descend' });
+  };
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -80,6 +120,10 @@ export function VillageWorld() {
       else sound.chime(spot === 'moon' ? 3 : 1, undefined, 0.45);
     } else if (action.fx === 'gust') {
       scene.gust();
+    } else if (action.fx === 'descend') {
+      scene.touch('cellar');
+      sound.sample('campfire', 'open', 0.6) || sound.whoosh();
+      window.setTimeout(() => void playDescent(), 700);
     }
   });
 
@@ -91,6 +135,7 @@ export function VillageWorld() {
     if (kind !== 'down' || !hit) return;
     if (hit === 'fire') dispatch({ type: 'fx', world: 'nagori', fx: 'fire' });
     else if (hit.startsWith('lantern:')) dispatch({ type: 'fx', world: 'nagori', fx: 'lantern', value: Number(hit.split(':')[1]) });
+    else if (hit === 'spot:cellar') descend();
     else if (hit.startsWith('spot:')) dispatch({ type: 'fx', world: 'nagori', fx: hit });
     else if (hit === 'canopy') dispatch({ type: 'fx', world: 'nagori', fx: 'gust' });
     else sound.sample('campfire', 'tap', 0.35);
@@ -135,10 +180,47 @@ export function VillageWorld() {
         })}
       </CoverStage>
       <canvas ref={canvasRef} className="world__canvas world__canvas--fx" />
+      {/* 樹の奥へ降りていく映像（部屋に来たときから読みこんでおく） */}
+      <video
+        ref={filmRef}
+        className={`furin-film nagori-film is-${film}`}
+        src={assetUrl(DESCENT_FILM)}
+        poster={assetUrl(DESCENT_POSTER)}
+        preload="auto"
+        playsInline
+        aria-hidden
+        onPointerDown={(e) => e.stopPropagation()}
+        onEnded={() => setFilm('ending')}
+        onError={() => film !== 'idle' && setFilm('ending')}
+      />
+      {film === 'ending' && (
+        <div className="nagori-gate" role="dialog" aria-label="この先は、本編で" onPointerDown={(e) => e.stopPropagation()}>
+          <p className="nagori-gate__lead">この先は、本編で。</p>
+          <p className="nagori-gate__sub">樹の奥の、まだ届いていないことばの場所へ。</p>
+          <a className="btn btn--primary nagori-gate__go" href={NAGORI_GAME_URL} target="_blank" rel="noopener noreferrer">
+            ナゴリの樹（本編）をひらく
+          </a>
+          <button className="nagori-gate__back" onClick={closeDescent}>
+            樹の村にもどる
+          </button>
+        </div>
+      )}
       <div className="world__overlay">
-        <button className="world-action world-action--leaf" onPointerDown={(e) => e.stopPropagation()} onClick={() => setAsking(true)}>
-          <span aria-hidden>🍃</span> 葉にことばを残す
-        </button>
+        <div className="torii-host">
+          {me.role === 'host' && (
+            <button className="world-action world-action--cellar" onPointerDown={(e) => e.stopPropagation()} onClick={descend} disabled={film !== 'idle'}>
+              <span aria-hidden>🕯️</span> 地下へ、みんなで降りる
+            </button>
+          )}
+          <button className="world-action world-action--leaf" onPointerDown={(e) => e.stopPropagation()} onClick={() => setAsking(true)}>
+            <span aria-hidden>🍃</span> 葉にことばを残す
+          </button>
+        </div>
+        {hint && (
+          <p className="world-hint" role="status">
+            ホストが案内すると、みんなで地下へ降りられます
+          </p>
+        )}
       </div>
       {asking && (
         <div onPointerDown={(e) => e.stopPropagation()}>
