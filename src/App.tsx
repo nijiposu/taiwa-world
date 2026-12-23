@@ -126,7 +126,13 @@ export function App() {
     if (p.role === 'host' && !store.getState().startedAt) store.dispatch({ type: 'start', at: Date.now() });
     setMe(p);
     setEntered(true);
-    if (fromClick && store.getState().world === 'campfire') setIntro(true);
+    if (fromClick) {
+      // ホストがひとりで入ってきて、前の会の場所のままなら、焚き火の広場から始める
+      const others = store.getOnline().filter((x) => x !== p.seat);
+      const fresh = p.role === 'host' && others.length === 0 && store.getState().world !== 'campfire';
+      if (fresh) store.dispatch({ type: 'travel', world: 'campfire', at: Date.now() });
+      if (fresh || store.getState().world === 'campfire') setIntro(true);
+    }
   };
 
   // 開いた数と、どこから来たか
