@@ -7,10 +7,8 @@ import { HearthWorld } from './HearthWorld';
 const HIROBA = worldAssets.campfire.scenes?.hiroba;
 /** 3Dの焚き火（three.js）は、選んだ人だけ読みこむ */
 const Hearth3DWorld = lazy(() => import('./hearth3d/Hearth3DWorld'));
-/** 一周の映像で見まわす広場 */
-const OrbitWorld = lazy(() => import('./orbit/OrbitWorld'));
 const KEY = 'taiwa:campfire-view';
-type View = 'picture' | 'orbit' | '3d';
+type View = 'picture' | '3d';
 
 /** 森の広場の絵が置かれていればそれを舞台に、無ければコードで描いた焚き火にする。3Dは、ためしに切りかえられる */
 export function CampfireWorld() {
@@ -20,7 +18,7 @@ export function CampfireWorld() {
   const [view, setView] = useState<View>(() => {
     try {
       const v = localStorage.getItem(KEY);
-      return v === 'orbit' || v === '3d' ? v : 'picture';
+      return v === '3d' ? v : 'picture';
     } catch {
       return 'picture';
     }
@@ -47,7 +45,7 @@ export function CampfireWorld() {
   return (
     <>
       {view !== 'picture' ? (
-        <Suspense fallback={<div className="world world--campfire" />}>{view === 'orbit' ? <OrbitWorld /> : <Hearth3DWorld />}</Suspense>
+        <Suspense fallback={<div className="world world--campfire" />}><Hearth3DWorld /></Suspense>
       ) : ok ? (
         <HearthWorld />
       ) : (
@@ -62,9 +60,6 @@ export function CampfireWorld() {
         )}
         {view === 'picture' ? (
           <>
-            <button className="chip" onClick={() => choose('orbit')}>
-              <span aria-hidden>🎥</span> 見まわす（ためし）
-            </button>
             <button className="chip" onClick={() => choose('3d')}>
               <span aria-hidden>🧊</span> 3D（ためし）
             </button>
