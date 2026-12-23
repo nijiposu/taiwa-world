@@ -53,6 +53,8 @@ export const worldAssets: Record<WorldId, WorldAssets> = {
     // 風鈴の小道（夜の風鈴のトンネル。奥に鳥居）
     thumb: 'assets/furin/furin.webp',
     scenes: { path: 'assets/furin/furin.webp' },
+    // 曲「人狼の為の子守唄」
+    ambient: 'assets/furin/ambient.mp3',
   },
   sakamichi: {
     // 「まだ勇者じゃない夜」：スナック conico の前の、夕暮れの坂道（集合場所）
