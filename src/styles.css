@@ -1448,3 +1448,159 @@ button:disabled { cursor: default; }
 .furin__stage .furin-glint, .furin__stage .furin-ring, .furin__stage .furin-strip {
   translate: calc(var(--px, 0px) * var(--d, 0)) calc(var(--py, 0px) * var(--d, 0));
 }
+
+/* ── まだ勇者じゃない夜（坂道・スナック conico） ── */
+.conico-lamp {
+  position: absolute; width: calc(6% * var(--s, 1)); aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 214, 140, 0.55), rgba(255, 180, 90, 0.18) 45%, transparent 75%);
+  mix-blend-mode: screen; animation: lamp-flicker 3.2s ease-in-out infinite;
+}
+.conico-lamp--warm { background: radial-gradient(closest-side, rgba(255, 200, 120, 0.5), rgba(255, 150, 70, 0.15) 45%, transparent 75%); }
+@keyframes lamp-flicker { 0%, 100% { opacity: 0.75; } 30% { opacity: 1; } 45% { opacity: 0.82; } 60% { opacity: 0.95; } }
+
+.conico-plane { position: absolute; width: 2.2%; pointer-events: none; opacity: 0; filter: drop-shadow(0 2px 3px rgba(40, 20, 60, 0.4)); }
+.conico-plane svg { display: block; width: 100%; }
+.conico-plane--0 { animation: plane-a 26s linear infinite; }
+.conico-plane--1 { animation: plane-b 34s linear 9s infinite; width: 1.6%; }
+.conico-plane--2 { animation: plane-c 30s linear 18s infinite; width: 1.3%; }
+@keyframes plane-a {
+  0% { left: 30%; top: 22%; opacity: 0; transform: rotate(6deg); }
+  6% { opacity: 1; }
+  50% { left: 62%; top: 30%; transform: rotate(-4deg); }
+  94% { opacity: 1; }
+  100% { left: 102%; top: 20%; opacity: 0; transform: rotate(8deg); }
+}
+@keyframes plane-b {
+  0% { left: 98%; top: 12%; opacity: 0; transform: scaleX(-1) rotate(4deg); }
+  8% { opacity: 0.9; }
+  55% { left: 58%; top: 24%; transform: scaleX(-1) rotate(-6deg); }
+  92% { opacity: 0.9; }
+  100% { left: 34%; top: 16%; opacity: 0; transform: scaleX(-1) rotate(5deg); }
+}
+@keyframes plane-c {
+  0% { left: 44%; top: 52%; opacity: 0; transform: rotate(-10deg); }
+  10% { opacity: 0.85; }
+  60% { left: 66%; top: 40%; transform: rotate(4deg); }
+  90% { opacity: 0.85; }
+  100% { left: 88%; top: 46%; opacity: 0; transform: rotate(-6deg); }
+}
+.conico-shop { animation: door-glow 3.2s ease-in-out infinite; }
+.conico-bell-glow {
+  position: absolute; width: 14%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none; mix-blend-mode: screen;
+  background: radial-gradient(closest-side, rgba(255, 236, 190, 0.7), rgba(255, 200, 140, 0.2) 45%, transparent 75%);
+  animation: bell-glow 3.4s ease-out both;
+}
+.conico-bell-glow::after { content: ''; position: absolute; inset: 30%; border-radius: 50%; border: 2px solid rgba(255, 236, 200, 0.6); animation: furin-ring-wave 1.6s ease-out 2 both; }
+@keyframes bell-glow { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; } }
+
+/* 扉をあけて、店へ吸いこまれる */
+.conico-enter { position: absolute; inset: 0; z-index: 7; pointer-events: none; overflow: hidden; }
+.conico-enter__front {
+  position: absolute; inset: 0; background-size: cover; background-position: 76% 50%;
+  animation: enter-front 3.6s cubic-bezier(.5,0,.75,.35) both;
+}
+.conico-enter__warm { position: absolute; inset: 0; background: radial-gradient(circle at 60% 55%, #ffe2b0, #f0a860 40%, #3a1e14 100%); opacity: 0; animation: enter-warm 3.6s ease-in both; }
+@keyframes enter-front {
+  0% { opacity: 0; transform: scale(1); }
+  18% { opacity: 1; transform: scale(1); }
+  35% { transform: scale(1.05); }
+  100% { opacity: 1; transform: scale(3.6); }
+}
+@keyframes enter-warm { 0%, 70% { opacity: 0; } 100% { opacity: 0.95; } }
+.room:has(.conico-enter) .reactions, .room:has(.conico-enter) .people { opacity: 0; transition: opacity 0.6s; pointer-events: none; }
+
+/* 店内 */
+.conico-board { animation: door-glow 3.6s ease-in-out infinite; }
+.conico-piano { border-radius: 30%; }
+.conico-note {
+  position: absolute; pointer-events: none; color: #ffe6b8; font-size: clamp(16px, 2.2vw, 30px); text-shadow: 0 0 10px rgba(255, 200, 120, 0.9);
+  transform: translate(-50%, 0); animation: note-rise 2.6s ease-out both;
+}
+@keyframes note-rise { 0% { opacity: 0; transform: translate(-50%, 0) rotate(-8deg); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(-20%, -260%) rotate(10deg); } }
+
+.conico-glass {
+  position: absolute; width: 3.4%; transform: translate(-50%, -94%); border: 0; padding: 0; background: none; cursor: pointer;
+  animation: glass-set 0.7s cubic-bezier(.2,.9,.3,1.2) both;
+}
+.conico-glass__lift { display: block; transform-origin: 50% 100%; }
+.conico-glass.is-cheers .conico-glass__lift { animation: glass-cheers 1.3s ease-in-out both; }
+.conico-glass-art { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 8px rgba(255, 220, 160, 0.25)); }
+.conico-glass:hover .conico-glass-art, .conico-glass.is-open .conico-glass-art { filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 12px rgba(255, 230, 180, 0.7)); }
+.conico-liquid { transform-box: fill-box; transform-origin: 50% 100%; }
+.conico-liquid.is-pouring { animation: pour 1.4s ease-out both; }
+@keyframes pour { from { transform: scaleY(0.02); } }
+.conico-bubble { animation: bubble 2.1s ease-in infinite; }
+@keyframes bubble { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: 0.9; } 100% { transform: translateY(-30px); opacity: 0; } }
+@keyframes glass-set { from { opacity: 0; transform: translate(-50%, -140%); } }
+@keyframes glass-cheers {
+  0% { transform: none; }
+  35% { transform: translate(calc(var(--dir) * 30%), -30%) rotate(calc(var(--dir) * 14deg)); }
+  45% { transform: translate(calc(var(--dir) * 40%), -32%) rotate(calc(var(--dir) * 6deg)); }
+  100% { transform: none; }
+}
+.conico-cheers {
+  position: absolute; width: 30%; aspect-ratio: 1.6; transform: translate(-50%, -50%); pointer-events: none; mix-blend-mode: screen;
+  background: radial-gradient(closest-side, rgba(255, 240, 200, 0.55), rgba(255, 200, 150, 0.15) 50%, transparent 75%);
+  animation: bell-glow 1.8s ease-out 0.4s both;
+}
+.conico-glass__card {
+  position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); z-index: 3;
+  display: grid; gap: 2px; width: max-content; max-width: min(240px, 60vw); padding: 8px 12px; border-radius: 8px;
+  background: rgba(28, 20, 26, 0.92); border: 1px solid rgba(255, 220, 170, 0.35); color: #fff3e0; text-align: left;
+  font-size: 13px; line-height: 1.5; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45); animation: fade-in 0.35s ease both;
+}
+.conico-glass__card small { color: rgba(255, 230, 200, 0.65); font-size: 11px; }
+.conico-glass__card b { font-family: var(--font-serif, serif); font-size: 15px; font-weight: 600; }
+
+.conico-tools .chip:disabled { opacity: 0.5; }
+.conico-panel {
+  position: absolute; left: 50%; bottom: calc(96px + var(--safe-b)); transform: translateX(-50%); z-index: 6;
+  width: min(440px, calc(100vw - 24px)); max-height: calc(100% - 180px); overflow: auto;
+  padding: 14px 16px 16px; border-radius: 14px; color: #f4efe6;
+  background: linear-gradient(rgba(30, 34, 30, 0.96), rgba(22, 26, 24, 0.97)); border: 6px solid #5a3a22;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6), inset 0 0 30px rgba(0, 0, 0, 0.5); animation: fade-in 0.3s ease both;
+}
+.conico-panel header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.conico-panel header b { font-family: var(--font-serif, serif); font-size: 20px; letter-spacing: 0.06em; color: #fff6dc; }
+.conico-panel__close { border: 0; background: none; color: #f4efe6; font-size: 22px; cursor: pointer; padding: 0 4px; }
+.conico-menu { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.conico-menu button {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 6px 8px; border: 0; border-radius: 10px;
+  background: transparent; color: inherit; text-align: left; cursor: pointer;
+}
+.conico-menu button:hover, .conico-menu button:focus-visible { background: rgba(255, 255, 255, 0.07); }
+.conico-menu__glass { width: 30px; flex: none; }
+.conico-menu__text { display: grid; }
+.conico-menu__text b { font-family: var(--font-serif, serif); font-size: 16px; font-weight: 600; }
+.conico-menu__text small { color: rgba(244, 239, 230, 0.65); font-size: 12px; }
+.conico-panel__switch { margin-top: 8px; width: 100%; border: 1px dashed rgba(255, 240, 210, 0.35); border-radius: 10px; background: none; color: #ffe2b0; padding: 8px; cursor: pointer; }
+.conico-make { display: grid; gap: 8px; }
+.conico-make__body { display: flex; gap: 14px; align-items: center; }
+.conico-make__preview { width: 56px; flex: none; }
+.conico-make__fields { display: grid; gap: 6px; min-width: 0; }
+.conico-make__fields label { display: grid; gap: 3px; }
+.conico-make__fields small { font-size: 11px; color: rgba(244, 239, 230, 0.6); }
+.conico-pick { display: flex; flex-wrap: wrap; gap: 4px; }
+.conico-pick button {
+  min-width: 30px; height: 28px; padding: 0 8px; border-radius: 999px; border: 1px solid rgba(255, 240, 210, 0.25);
+  background: rgba(255, 255, 255, 0.05); color: inherit; font-size: 12px; cursor: pointer;
+}
+.conico-pick button.is-on { border-color: #ffd28a; background: rgba(255, 210, 138, 0.18); }
+.conico-pick .conico-swatch { min-width: 24px; width: 24px; height: 24px; padding: 0; }
+.conico-pick .conico-swatch.is-on { outline: 2px solid #fff; outline-offset: 1px; }
+
+@media (max-width: 720px) {
+  .conico-glass { width: 5.5%; }
+  .conico-panel { bottom: calc(150px + var(--safe-b)); max-height: calc(100% - 240px); }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .conico-panel { bottom: calc(40px + var(--safe-b)); max-height: calc(100% - 60px); }
+  .conico-make__body { gap: 8px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .conico-make__preview { width: 40px; }
+  .conico-make .field { padding-top: 8px; padding-bottom: 8px; }
+}
+/* 名札は、画面の内側へひらく */
+.conico-glass.is-right .conico-glass__card { left: auto; right: 0; transform: none; }
+.conico-glass.is-left .conico-glass__card { left: 0; transform: none; }

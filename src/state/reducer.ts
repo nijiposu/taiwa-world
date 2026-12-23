@@ -18,7 +18,7 @@ export function initialState(roomId: string): SessionState {
     theme: '',
     participants: {},
     reactions: [],
-    reactionCount: { campfire: 0, furin: 0, torii: 0, lantern: 0, nagori: 0, minasoko: 0, bbq: 0, town: 0 },
+    reactionCount: { campfire: 0, furin: 0, torii: 0, lantern: 0, nagori: 0, minasoko: 0, bbq: 0, town: 0, sakamichi: 0, conico: 0 },
     speakQueue: [],
     leaves: [],
     lanterns: [],
@@ -27,6 +27,7 @@ export function initialState(roomId: string): SessionState {
     scraps: [],
     knots: [],
     tanzaku: [],
+    drinks: [],
     records: {},
   };
 }
@@ -88,6 +89,8 @@ export function reduce(state: SessionState, action: Action): SessionState {
       return { ...state, bottles: [...state.bottles, action.bottle].slice(-MAX_KEEPSAKES) };
     case 'tieOmikuji':
       return { ...state, knots: [...state.knots, action.knot].slice(-MAX_KEEPSAKES) };
+    case 'orderDrink':
+      return { ...state, drinks: [...(state.drinks ?? []), action.drink].slice(-MAX_KEEPSAKES) };
     case 'hangTanzaku':
       return { ...state, tanzaku: [...(state.tanzaku ?? []), action.strip].slice(-MAX_KEEPSAKES) };
     case 'addScrap':

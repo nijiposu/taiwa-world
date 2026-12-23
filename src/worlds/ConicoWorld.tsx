@@ -1,0 +1,442 @@
+import { useEffect, useRef, useState } from 'react';
+import { sound } from '../audio/sound';
+import { assetUrl, worldAssets } from '../config/assets';
+import { SEATS, displayName } from '../data/seats';
+import { useActionEffect, useDispatch, useMe, useSession } from '../state/RoomContext';
+import type { Drink } from '../state/types';
+import { uid } from '../state/util';
+import { ImageWorld } from './ImageWorld';
+
+/**
+ * 「まだ勇者じゃない夜」のエリア。
+ * - 夕暮れの坂道（集合場所）：みんながそろったら、ホストがスナックの扉をあける
+ * - スナックの店内：メニューから一杯を選ぶ／自分だけの一杯をつくる／乾杯する
+ */
+
+const SAKAMICHI = worldAssets.sakamichi.scenes?.path;
+const INSIDE = worldAssets.conico.scenes?.path;
+const STOREFRONT = 'assets/conico/storefront.webp';
+export const SAKAMICHI_ASPECT = 1536 / 1024;
+export const INSIDE_ASPECT = 1536 / 1024;
+/** 店先の絵（扉が開いている）で、扉の位置（%）。ここへ吸いこまれて店に入る */
+const DOOR_AT = '76% 56%';
+/** 扉をあけて店に入るまでの時間 */
+const ENTER_MS = 3600;
+
+type Glass = Drink['glass'];
+
+/** 黒板のメニュー（絵に書かれている5つ） */
+export const MENU: { name: string; note: string; color: string; glass: Glass; garnish: string }[] = [
+  { name: '勇気のハイボール', note: '一歩目に、しゅわっと。', color: '#f2c14e', glass: 'high', garnish: '🍋' },
+  { name: 'なんとかなるカクテル', note: '今夜くらいは、なんとかなる。', color: '#f08a6c', glass: 'cocktail', garnish: '🍒' },
+  { name: '捨て札ジントニック', note: '手放したカードに、乾杯。', color: '#a9d8e8', glass: 'rock', garnish: '🍋' },
+  { name: '手にするモヒート', note: 'つかみたいものを、ひとつ。', color: '#9fdc9a', glass: 'high', garnish: '🌿' },
+  { name: '一年後のシャンメリー', note: '一年後のじぶんと、先に乾杯。', color: '#f5b8cf', glass: 'flute', garnish: '⭐' },
+];
+const COLORS = ['#f2c14e', '#f08a6c', '#e46a8c', '#b98ae6', '#7fb6f0', '#a9d8e8', '#9fdc9a', '#f5ede0'];
+const GLASSES: { id: Glass; label: string }[] = [
+  { id: 'high', label: 'ロング' },
+  { id: 'rock', label: 'ロック' },
+  { id: 'cocktail', label: 'カクテル' },
+  { id: 'flute', label: 'フルート' },
+];
+const GARNISHES = ['', '🍋', '🍒', '🌿', '⭐', '🌸', '🍓'];
+
+/** カウンターの上の、席ごとのグラスの置き場（店内の絵の %）。カウンターは右へ下がっている。
+ * 縦長の携帯でも全部が見えるよう、まん中に寄せる（ランタンのところはあける） */
+const SLOT_X = [38, 45, 58, 64];
+function slotOf(seatIndex: number) {
+  const x = SLOT_X[seatIndex % SLOT_X.length];
+  return { left: x, top: 52.6 + (x - 30) * 0.24 };
+}
+
+/** グラスの絵 */
+export function GlassArt({ glass, color, garnish, pouring = false }: { glass: Glass; color: string; garnish: string; pouring?: boolean }) {
+  const liquid = pouring ? 'conico-liquid is-pouring' : 'conico-liquid';
+  const rim = 'rgba(255,248,235,.75)';
+  return (
+    <svg className="conico-glass-art" viewBox="0 0 40 72" aria-hidden>
+      {glass === 'high' && (
+        <>
+          <rect className={liquid} x="11" y="22" width="18" height="44" rx="1.5" fill={color} opacity=".85" />
+          <rect x="11" y="27" width="6" height="6" rx="1" fill="rgba(255,255,255,.45)" />
+          <rect x="18" y="38" width="6" height="6" rx="1" fill="rgba(255,255,255,.35)" />
+          <path d="M10 10 L10 67 Q20 70 30 67 L30 10" fill="rgba(255,255,255,.08)" stroke={rim} strokeWidth="1.4" />
+        </>
+      )}
+      {glass === 'rock' && (
+        <>
+          <rect className={liquid} x="8" y="44" width="24" height="22" rx="1.5" fill={color} opacity=".85" />
+          <rect x="11" y="42" width="8" height="8" rx="1.5" fill="rgba(255,255,255,.5)" transform="rotate(-8 15 46)" />
+          <rect x="20" y="46" width="7" height="7" rx="1.5" fill="rgba(255,255,255,.4)" transform="rotate(10 23 49)" />
+          <path d="M6 36 L7 67 Q20 70 33 67 L34 36" fill="rgba(255,255,255,.08)" stroke={rim} strokeWidth="1.4" />
+        </>
+      )}
+      {glass === 'cocktail' && (
+        <>
+          <path className={liquid} d="M7 17 L33 17 L20 37 Z" fill={color} opacity=".9" />
+          <path d="M3 12 L37 12 L20 39 Z M20 39 L20 64 M11 67 Q20 63 29 67" fill="rgba(255,255,255,.06)" stroke={rim} strokeWidth="1.4" />
+        </>
+      )}
+      {glass === 'flute' && (
+        <>
+          <path className={liquid} d="M15 18 L25 18 L24 42 Q20 46 16 42 Z" fill={color} opacity=".88" />
+          <path d="M14 6 L26 6 L25 42 Q20 48 15 42 Z M20 46 L20 64 M13 67 Q20 63 27 67" fill="rgba(255,255,255,.06)" stroke={rim} strokeWidth="1.4" />
+        </>
+      )}
+      {/* 泡 */}
+      {glass !== 'cocktail' &&
+        [0, 1, 2].map((i) => <circle key={i} className="conico-bubble" cx={16 + i * 4} cy={60} r="1" fill="rgba(255,255,255,.8)" style={{ animationDelay: `${i * 0.7}s` }} />)}
+      {garnish && (
+        <text x={glass === 'cocktail' ? 31 : 29} y={glass === 'rock' ? 40 : glass === 'cocktail' ? 15 : 12} fontSize="11" textAnchor="middle">
+          {garnish}
+        </text>
+      )}
+    </svg>
+  );
+}
+
+// ─────────────────────────── 夕暮れの坂道（集合場所） ───────────────────────────
+
+export function SakamichiWorld() {
+  const me = useMe();
+  const dispatch = useDispatch();
+  const [entering, setEntering] = useState(false);
+  const [bell, setBell] = useState(0);
+  const [hint, setHint] = useState(false);
+  const timer = useRef(0);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  useActionEffect((action) => {
+    if (action.type !== 'fx' || action.world !== 'sakamichi') return;
+    if (action.fx === 'bell') {
+      setBell(Date.now());
+      sound.clockBell(2);
+    }
+    if (action.fx === 'enter') {
+      setEntering(true);
+      window.setTimeout(() => sound.doorBell(), 1100);
+      window.setTimeout(() => sound.whoosh(), 2300);
+      if (me.role === 'host') {
+        window.clearTimeout(timer.current);
+        timer.current = window.setTimeout(() => dispatch({ type: 'travel', world: 'conico', at: Date.now() }), ENTER_MS);
+      }
+    }
+  });
+
+  const enter = () => {
+    if (entering) return;
+    if (me.role !== 'host') {
+      setHint(true);
+      window.setTimeout(() => setHint(false), 3200);
+      return;
+    }
+    dispatch({ type: 'fx', world: 'sakamichi', fx: 'enter' });
+  };
+
+  const stage = (
+    <>
+      {/* 灯りのゆらぎ */}
+      {[
+        [8.5, 19, 1],
+        [90, 30, 1.3],
+        [73, 57, 0.8],
+        [19, 32, 1.1],
+      ].map(([x, y, s], i) => (
+        <span key={i} className="conico-lamp" style={{ left: `${x}%`, top: `${y}%`, ['--s' as string]: String(s), animationDelay: `${i * 0.7}s` }} aria-hidden />
+      ))}
+      {/* 町の上を、紙ひこうきがゆっくり飛んでいく */}
+      {[0, 1, 2].map((i) => (
+        <span key={i} className={`conico-plane conico-plane--${i}`} aria-hidden>
+          <svg viewBox="0 0 24 14">
+            <path d="M0 7 L24 0 L10 9 Z" fill="#fbf4ea" />
+            <path d="M10 9 L24 0 L13 14 Z" fill="#d9cbe6" />
+          </svg>
+        </span>
+      ))}
+      {/* お店（窓と、扉へつづく石段） */}
+      <button className="hotspot conico-shop" style={{ left: '19%', top: '42%', width: '24%', height: '44%' }} onClick={enter} aria-label="スナックの扉をあける" />
+      {/* 時計台：触れると、鐘が鳴る（みんなの画面で） */}
+      <button
+        className="hotspot conico-clock"
+        style={{ left: '78.5%', top: '30%', width: '7%', height: '30%' }}
+        onClick={() => dispatch({ type: 'fx', world: 'sakamichi', fx: 'bell' })}
+        aria-label="時計台の鐘を鳴らす"
+      />
+      {bell > 0 && <span key={bell} className="conico-bell-glow" style={{ left: '79%', top: '31%' }} aria-hidden />}
+    </>
+  );
+
+  return (
+    <ImageWorld
+      world="sakamichi"
+      kind="town"
+      src={SAKAMICHI}
+      aspect={SAKAMICHI_ASPECT}
+      fallback="linear-gradient(#3a2a5e, #a0607a 55%, #1a1224)"
+      stage={stage}
+    >
+      <p className="world-hint world-hint--top">みんながそろったら、お店の扉をあけよう</p>
+      {hint && <p className="world-hint">お店へは、ホストがみんなを案内します</p>}
+      {me.role === 'host' && !entering && (
+        <button className="world-action world-action--torii" onClick={enter}>
+          <span aria-hidden>🚪</span> お店に入る
+        </button>
+      )}
+      {/* 扉をあけて、店へ吸いこまれる */}
+      {entering && (
+        <div className="conico-enter" aria-hidden>
+          <div className="conico-enter__front" style={{ backgroundImage: `url(${assetUrl(STOREFRONT)})`, transformOrigin: DOOR_AT }} />
+          <div className="conico-enter__warm" />
+        </div>
+      )}
+    </ImageWorld>
+  );
+}
+
+// ─────────────────────────── スナックの店内 ───────────────────────────
+
+type Panel = null | 'menu' | 'make';
+
+export function ConicoWorld() {
+  const me = useMe();
+  const dispatch = useDispatch();
+  const participants = useSession((s) => s.participants);
+  const drinks = useSession((s) => s.drinks ?? []);
+  const [panel, setPanel] = useState<Panel>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  const [cheers, setCheers] = useState(0);
+  const [piano, setPiano] = useState(0);
+  // オリジナルの一杯
+  const [name, setName] = useState('');
+  const [note, setNote] = useState('');
+  const [color, setColor] = useState(COLORS[3]);
+  const [glass, setGlass] = useState<Glass>('cocktail');
+  const [garnish, setGarnish] = useState('⭐');
+
+  // 席ごとに、いちばん新しい一杯をカウンターに置く
+  const latest = SEATS.map((s) => [...drinks].reverse().find((d) => d.seat === s.seat)).map((d, i) => (d ? { d, i } : null)).filter(Boolean) as {
+    d: Drink;
+    i: number;
+  }[];
+
+  // 新しい一杯がきたら、注ぐ音と、名札をしばらく見せる
+  const seen = useRef<Set<string> | null>(null);
+  const [pouring, setPouring] = useState<string | null>(null);
+  useEffect(() => {
+    if (seen.current === null) {
+      seen.current = new Set(drinks.map((d) => d.id));
+      return;
+    }
+    const fresh = drinks.filter((d) => !seen.current!.has(d.id));
+    fresh.forEach((d) => seen.current!.add(d.id));
+    const last = fresh[fresh.length - 1];
+    if (!last) return;
+    setOpen(last.id);
+    setPouring(last.id);
+    sound.pour(1.3);
+    window.setTimeout(() => sound.clink(0.6), 1500);
+    const t1 = window.setTimeout(() => setPouring((p) => (p === last.id ? null : p)), 1600);
+    const t2 = window.setTimeout(() => setOpen((cur) => (cur === last.id ? null : cur)), 6000);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+    };
+  }, [drinks]);
+
+  useActionEffect((action) => {
+    if (action.type !== 'fx' || action.world !== 'conico') return;
+    if (action.fx === 'cheers') {
+      const at = Date.now();
+      setCheers(at);
+      window.setTimeout(() => setCheers((c) => (c === at ? 0 : c)), 1900);
+      window.setTimeout(() => sound.clink(1, Math.max(2, latest.length)), 450);
+    }
+    if (action.fx === 'piano') {
+      setPiano(Date.now());
+      sound.piano(action.value ?? 0);
+    }
+  });
+
+  const order = (d: Omit<Drink, 'id' | 'seat' | 'at'>) => {
+    dispatch({ type: 'orderDrink', drink: { ...d, id: uid(), seat: me.seat, at: Date.now() } });
+    setPanel(null);
+  };
+
+  const make = () => {
+    const n = name.trim();
+    if (!n) return;
+    order({ menu: -1, name: n.slice(0, 16), note: note.trim().slice(0, 30), color, glass, garnish });
+    setName('');
+    setNote('');
+  };
+
+  const stage = (
+    <>
+      {/* 黒板のメニュー・本日のおすすめ */}
+      <button className="hotspot conico-board" style={{ left: '71.5%', top: '19%', width: '15%', height: '20%' }} onClick={() => setPanel('menu')} aria-label="メニューを見る" />
+      <button className="hotspot conico-board" style={{ left: '5.5%', top: '63%', width: '11%', height: '22%' }} onClick={() => setPanel('menu')} aria-label="本日のおすすめ" />
+      {/* ピアノ：触れると、短いフレーズが流れる（みんなの画面で） */}
+      <button
+        className="hotspot conico-piano"
+        style={{ left: '47%', top: '47%', width: '13%', height: '10%' }}
+        onClick={() => dispatch({ type: 'fx', world: 'conico', fx: 'piano', value: Math.floor(Math.random() * 4) })}
+        aria-label="ピアノを弾く"
+      />
+      {piano > 0 &&
+        [0, 1, 2].map((i) => (
+          <span key={`${piano}-${i}`} className="conico-note" style={{ left: `${46 + i * 3}%`, top: '45%', animationDelay: `${i * 0.35}s` }} aria-hidden>
+            {i % 2 ? '♪' : '♫'}
+          </span>
+        ))}
+      {/* 灯りのゆらぎ */}
+      {[
+        [30, 9, 1],
+        [38.5, 18, 1],
+        [54, 15, 1.2],
+        [52.5, 54, 0.9],
+        [80, 37, 1],
+        [71.5, 85, 1.1],
+        [13.5, 85, 1],
+      ].map(([x, y, s], i) => (
+        <span key={i} className="conico-lamp conico-lamp--warm" style={{ left: `${x}%`, top: `${y}%`, ['--s' as string]: String(s), animationDelay: `${i * 0.5}s` }} aria-hidden />
+      ))}
+
+      {/* カウンターの上のグラス */}
+      {latest.map(({ d, i }) => {
+        const p = slotOf(i);
+        const who = displayName(participants[d.seat]?.name, d.seat);
+        return (
+          <button
+            key={d.seat}
+            className={`conico-glass ${p.left > 50 ? 'is-right' : 'is-left'} ${open === d.id ? 'is-open' : ''} ${cheers ? 'is-cheers' : ''}`}
+            style={{ left: `${p.left}%`, top: `${p.top}%`, ['--dir' as string]: String(i < 2 ? 1 : -1) }}
+            onClick={() => setOpen((cur) => (cur === d.id ? null : d.id))}
+            aria-label={`${who}さんの「${d.name}」`}
+          >
+            <span key={cheers} className="conico-glass__lift">
+              <GlassArt glass={d.glass} color={d.color} garnish={d.garnish} pouring={pouring === d.id} />
+            </span>
+            {open === d.id && (
+              <span className="conico-glass__card" role="status">
+                <small>{who}さんの一杯</small>
+                <b>{d.name}</b>
+                {d.note && <span>{d.note}</span>}
+              </span>
+            )}
+          </button>
+        );
+      })}
+      {cheers > 0 && <span key={`c-${cheers}`} className="conico-cheers" style={{ left: '54%', top: '50%' }} aria-hidden />}
+    </>
+  );
+
+  return (
+    <ImageWorld
+      world="conico"
+      kind="dust"
+      src={INSIDE}
+      aspect={INSIDE_ASPECT}
+      fallback="linear-gradient(#2a1a14, #4a2e22 55%, #140c0a)"
+      stage={stage}
+    >
+      <div className="furin-tools conico-tools">
+        <button className={`chip ${panel === 'menu' ? 'is-on' : ''}`} onClick={() => setPanel((p) => (p === 'menu' ? null : 'menu'))}>
+          <span aria-hidden>🍹</span> メニューを見る
+        </button>
+        <button className={`chip ${panel === 'make' ? 'is-on' : ''}`} onClick={() => setPanel((p) => (p === 'make' ? null : 'make'))}>
+          <span aria-hidden>🍸</span> 一杯をつくる
+        </button>
+        <button className="chip" onClick={() => dispatch({ type: 'fx', world: 'conico', fx: 'cheers' })} disabled={latest.length === 0}>
+          <span aria-hidden>🥂</span> 乾杯
+        </button>
+      </div>
+
+      {panel === 'menu' && (
+        <div className="conico-panel" role="dialog" aria-label="ドリンクメニュー">
+          <header>
+            <b>Drink Menu</b>
+            <button className="conico-panel__close" onClick={() => setPanel(null)} aria-label="とじる">
+              ×
+            </button>
+          </header>
+          <ul className="conico-menu">
+            {MENU.map((m, i) => (
+              <li key={m.name}>
+                <button onClick={() => order({ menu: i, ...m })}>
+                  <span className="conico-menu__glass">
+                    <GlassArt glass={m.glass} color={m.color} garnish={m.garnish} />
+                  </span>
+                  <span className="conico-menu__text">
+                    <b>{m.name}</b>
+                    <small>{m.note}</small>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button className="conico-panel__switch" onClick={() => setPanel('make')}>
+            メニューにない一杯を、つくる →
+          </button>
+        </div>
+      )}
+
+      {panel === 'make' && (
+        <form
+          className="conico-panel conico-make"
+          onSubmit={(e) => {
+            e.preventDefault();
+            make();
+          }}
+        >
+          <header>
+            <b>自分だけの一杯</b>
+            <button type="button" className="conico-panel__close" onClick={() => setPanel(null)} aria-label="とじる">
+              ×
+            </button>
+          </header>
+          <div className="conico-make__body">
+            <span className="conico-make__preview">
+              <GlassArt glass={glass} color={color} garnish={garnish} />
+            </span>
+            <div className="conico-make__fields">
+              <label>
+                <small>グラス</small>
+                <span className="conico-pick">
+                  {GLASSES.map((g) => (
+                    <button type="button" key={g.id} className={glass === g.id ? 'is-on' : ''} onClick={() => setGlass(g.id)}>
+                      {g.label}
+                    </button>
+                  ))}
+                </span>
+              </label>
+              <label>
+                <small>色</small>
+                <span className="conico-pick">
+                  {COLORS.map((c) => (
+                    <button type="button" key={c} className={`conico-swatch ${color === c ? 'is-on' : ''}`} style={{ background: c }} onClick={() => setColor(c)} aria-label={c} />
+                  ))}
+                </span>
+              </label>
+              <label>
+                <small>かざり</small>
+                <span className="conico-pick">
+                  {GARNISHES.map((g) => (
+                    <button type="button" key={g || 'none'} className={garnish === g ? 'is-on' : ''} onClick={() => setGarnish(g)}>
+                      {g || 'なし'}
+                    </button>
+                  ))}
+                </span>
+              </label>
+            </div>
+          </div>
+          <input className="field" value={name} onChange={(e) => setName(e.target.value)} placeholder="名前（例：明日もがんばれるソーダ）" maxLength={16} />
+          <input className="field" value={note} onChange={(e) => setNote(e.target.value)} placeholder="ひとこと（何に乾杯する？）" maxLength={30} />
+          <button className="btn btn--primary" disabled={!name.trim()}>
+            カウンターに置く
+          </button>
+        </form>
+      )}
+    </ImageWorld>
+  );
+}

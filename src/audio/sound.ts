@@ -155,6 +155,17 @@ class SoundEngine {
       filter.frequency.value = 700;
       filter.Q.value = 0.5;
       bed.gain.value = 0.04;
+    } else if (world === 'sakamichi') {
+      // 坂の上の夕風
+      filter.type = 'bandpass';
+      filter.frequency.value = 520;
+      filter.Q.value = 0.5;
+      bed.gain.value = 0.035;
+    } else if (world === 'conico') {
+      // 店内の、こもったざわめき
+      filter.type = 'lowpass';
+      filter.frequency.value = 320;
+      bed.gain.value = 0.05;
     } else if (world === 'lantern') {
       filter.type = 'bandpass';
       filter.frequency.value = 900;
@@ -191,6 +202,17 @@ class SoundEngine {
               this.glassNote(out, FURIN_SCALE[Math.floor(Math.random() * FURIN_SCALE.length)], 0.5, pan + (Math.random() - 0.5) * 0.3, i * (0.12 + Math.random() * 0.2), far, Math.random());
           }
         }
+      }
+      // 坂の上：遠くで鳥と、ときどき時計台の鐘
+      if (world === 'sakamichi') {
+        const t = ctx.currentTime;
+        bed.gain.linearRampToValueAtTime(0.02 + Math.random() * 0.04, t + 1.5);
+        if (Math.random() < 0.012) this.tone(out, 2600 + Math.random() * 900, 0.12, 0.012, 'sine');
+      }
+      // 店内：ときどき氷の音と、だれかが弾くピアノの一音
+      if (world === 'conico') {
+        if (Math.random() < 0.025) this.clinkInto(out, 0.35);
+        if (Math.random() < 0.03) this.pianoNote(out, PIANO[Math.floor(Math.random() * PIANO.length)], 0.25, 0);
       }
       // 灯籠祭は、湖の水音と遠くの虫の声だけ（ちえさんの作品の音はネタバレになるので使わない）
       if (world === 'lantern' && Math.random() < 0.05) this.tone(out, 3200 + Math.random() * 600, 0.06, 0.02, 'sine');
@@ -362,6 +384,86 @@ class SoundEngine {
       // 手前（大きく、左右に広い）から奥（小さく、まん中）へ
       const pan = (Math.random() < 0.5 ? -1 : 1) * (0.4 + Math.random() * 0.6);
       this.glassNote(this.master, FURIN_SCALE[Math.floor(Math.random() * FURIN_SCALE.length)], volume * (1 - k * 0.4), pan, at, k * 0.95, Math.random());
+    }
+  }
+
+  /** グラスの「チン」。高い倍音がすこしずれる */
+  private clinkInto(out: AudioNode, volume = 1, at = 0) {
+    const f = 2600 + Math.random() * 900;
+    this.tone(out, f, 0.9, 0.06 * volume, 'sine', at);
+    this.tone(out, f * 1.52, 0.6, 0.035 * volume, 'sine', at);
+    this.tone(out, f * 2.71, 0.25, 0.02 * volume, 'triangle', at);
+  }
+  clink(volume = 1, times = 1) {
+    if (!this.enabled || !this.ensure() || !this.master) return;
+    for (let i = 0; i < times; i++) this.clinkInto(this.master, volume * (1 - i * 0.12), i * (0.05 + Math.random() * 0.09));
+  }
+
+  /** ドリンクを注ぐ：とくとく、しゅわっ */
+  pour(seconds = 1.4) {
+    if (!this.enabled || !this.ensure() || !this.master) return;
+    const ctx = this.ctx!;
+    const t = ctx.currentTime;
+    for (let i = 0; i < 7; i++) {
+      const at = t + (i / 7) * seconds;
+      const src = ctx.createBufferSource();
+      src.buffer = this.noise(ctx, 0.12);
+      const f = ctx.createBiquadFilter();
+      f.type = 'bandpass';
+      f.Q.value = 6;
+      f.frequency.setValueAtTime(380 + i * 60, at);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.linearRampToValueAtTime(0.12, at + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + 0.11);
+      src.connect(f).connect(g).connect(this.master);
+      src.start(at);
+    }
+    // 泡
+    const fizz = ctx.createBufferSource();
+    fizz.buffer = this.noise(ctx, seconds + 1.2);
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 5000;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t + seconds * 0.6);
+    g.gain.linearRampToValueAtTime(0.02, t + seconds);
+    g.gain.linearRampToValueAtTime(0.0001, t + seconds + 1.1);
+    fizz.connect(hp).connect(g).connect(this.master);
+    fizz.start(t);
+  }
+
+  /** ピアノの一音（倍音つきで、ゆっくり消える） */
+  private pianoNote(out: AudioNode, freq: number, volume: number, at: number) {
+    this.tone(out, freq, 2.4, 0.09 * volume, 'triangle', at);
+    this.tone(out, freq * 2, 1.2, 0.03 * volume, 'sine', at);
+    this.tone(out, freq * 3.01, 0.5, 0.012 * volume, 'sine', at);
+  }
+  /** 店のピアノで、短いフレーズ */
+  piano(phrase = Math.floor(Math.random() * PIANO_PHRASES.length)) {
+    if (!this.enabled || !this.ensure() || !this.master) return;
+    const notes = PIANO_PHRASES[phrase % PIANO_PHRASES.length];
+    notes.forEach(([n, at]) => this.pianoNote(this.master!, PIANO[n], 0.9, at));
+  }
+
+  /** 扉のベル：カランコロン */
+  doorBell() {
+    if (!this.enabled || !this.ensure() || !this.master) return;
+    [0, 0.13, 0.3, 0.42, 0.62].forEach((at, i) => {
+      const f = i % 2 ? 1760 : 2217;
+      this.tone(this.master!, f, 0.7, 0.05 * (1 - i * 0.12), 'sine', at);
+      this.tone(this.master!, f * 2.4, 0.3, 0.02 * (1 - i * 0.12), 'sine', at);
+    });
+  }
+
+  /** 時計台の鐘（遠くで、ゴーン） */
+  clockBell(times = 2) {
+    if (!this.enabled || !this.ensure() || !this.master) return;
+    for (let i = 0; i < times; i++) {
+      const at = i * 1.6;
+      this.tone(this.master, 196, 4, 0.07, 'sine', at);
+      this.tone(this.master, 392 * 1.2, 2.6, 0.03, 'sine', at);
+      this.tone(this.master, 196 * 2.76, 1.6, 0.02, 'sine', at);
     }
   }
 
@@ -558,6 +660,15 @@ function fade(audio: HTMLAudioElement, to: number, ms: number, done?: () => void
 const BGM_LEVEL = 0.55;
 
 /** 風鈴の音の高さ（五音音階で、どれが重なってもにごらない） */
+/** 店のピアノ（C メジャーのやさしい音） */
+const PIANO = [261.6, 293.7, 329.6, 392.0, 440.0, 523.3, 587.3, 659.3, 784.0];
+/** [音の番号, 鳴らす時刻(秒)] */
+const PIANO_PHRASES: [number, number][][] = [
+  [[2, 0], [4, 0.35], [5, 0.7], [7, 1.05], [5, 1.6]],
+  [[5, 0], [4, 0.4], [3, 0.8], [2, 1.2], [0, 1.6], [3, 1.6]],
+  [[3, 0], [5, 0.3], [7, 0.6], [8, 0.9], [7, 1.5], [5, 1.9]],
+  [[0, 0], [2, 0.3], [4, 0.6], [3, 1.0], [2, 1.4], [0, 1.9]],
+];
 const FURIN_SCALE = [1568, 1760, 2093, 2349, 2637, 3136, 3520];
 
 function readNum(key: string, fallback: number) {

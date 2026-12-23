@@ -2,7 +2,7 @@ import type { ReactionId } from '../state/types';
 import { coverPoint } from '../engine/cover';
 import { Scene, rand, stepParticles, type Particle } from '../engine/Scene';
 
-export type AmbientKind = 'sea' | 'bbq' | 'town' | 'fireflies' | 'petals';
+export type AmbientKind = 'sea' | 'bbq' | 'town' | 'fireflies' | 'petals' | 'dust';
 
 const REACTION_HUE: Record<ReactionId, number> = { empathy: 24, more: 50, speak: 200, other: 120 };
 
@@ -167,16 +167,18 @@ export class AmbientScene extends Scene {
       stepParticles(this.bubbles, dt);
     }
 
-    if (this.kind === 'fireflies') {
+    if (this.kind === 'fireflies' || this.kind === 'dust') {
+      // dust：灯りの中をただよう、あたたかい色のちり
+      const dust = this.kind === 'dust';
       if (this.jelly.length === 0) {
-        for (let i = 0; i < 40; i++) this.jelly.push({ x: rand(0, w), y: rand(h * 0.2, h), vx: 0, vy: 0, life: 1e9, max: 1e9, size: rand(1.2, 2.4), hue: rand(45, 80), seed: rand(0, 100) });
+        for (let i = 0; i < 40; i++) this.jelly.push({ x: rand(0, w), y: rand(h * 0.2, h), vx: 0, vy: 0, life: 1e9, max: 1e9, size: dust ? rand(0.6, 1.4) : rand(1.2, 2.4), hue: dust ? rand(28, 42) : rand(45, 80), seed: rand(0, 100) });
       }
       for (const f of this.jelly) {
         f.seed += dt;
         f.x += Math.cos(f.seed * 0.37) * 14 * dt;
         f.y += Math.sin(f.seed * 0.51) * 9 * dt;
-        const a = Math.max(0, Math.sin(f.seed * 1.7)) ** 2 * 0.9 + 0.05;
-        ctx.fillStyle = `hsla(${f.hue},90%,65%,${a * 0.22})`;
+        const a = (Math.max(0, Math.sin(f.seed * 1.7)) ** 2 * 0.9 + 0.05) * (dust ? 0.6 : 1);
+        ctx.fillStyle = `hsla(${f.hue},90%,65%,${a * (dust ? 0.12 : 0.22)})`;
         ctx.beginPath();
         ctx.arc(f.x, f.y, f.size * 6, 0, Math.PI * 2);
         ctx.fill();

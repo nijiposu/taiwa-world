@@ -54,6 +54,16 @@ export const worldAssets: Record<WorldId, WorldAssets> = {
     thumb: 'assets/furin/furin.webp',
     scenes: { path: 'assets/furin/furin.webp' },
   },
+  sakamichi: {
+    // 「まだ勇者じゃない夜」：スナック conico の前の、夕暮れの坂道（集合場所）
+    thumb: 'assets/conico/storefront.webp',
+    scenes: { path: 'assets/conico/sakamichi.webp' },
+  },
+  conico: {
+    // 「まだ勇者じゃない夜」：スナック conico の店内
+    thumb: 'assets/conico/inside.webp',
+    scenes: { path: 'assets/conico/inside.webp' },
+  },
   torii: {
     // ちえさんの「ほどきへの鳥居」の絵（灯籠祭の三か条と、巫女の未来）
     thumb: 'assets/torii/torii.webp',

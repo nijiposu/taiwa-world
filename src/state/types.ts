@@ -1,4 +1,4 @@
-export type WorldId = 'campfire' | 'furin' | 'torii' | 'lantern' | 'nagori' | 'minasoko' | 'bbq' | 'town';
+export type WorldId = 'campfire' | 'furin' | 'torii' | 'lantern' | 'nagori' | 'minasoko' | 'bbq' | 'town' | 'sakamichi' | 'conico';
 export type ReactionId = 'empathy' | 'more' | 'speak' | 'other';
 export type Role = 'host' | 'guest';
 export type SeatId = 'host1' | 'host2' | 'guest1' | 'guest2';
@@ -51,6 +51,21 @@ export interface Keepsake {
   y: number;
 }
 
+/** スナックで頼んだ（つくった）ドリンク */
+export interface Drink {
+  id: string;
+  seat: SeatId;
+  /** メニューの番号（オリジナルは -1） */
+  menu: number;
+  name: string;
+  /** ひとこと（何に乾杯するか） */
+  note: string;
+  color: string;
+  glass: 'high' | 'cocktail' | 'rock' | 'flute';
+  garnish: string;
+  at: number;
+}
+
 export interface PersonalRecord {
   works: string;
   feelings: string;
@@ -85,6 +100,8 @@ export interface SessionState {
   knots: Keepsake[];
   /** 風鈴の小道に吊るした短冊（x: 吊るす位置 0..1、y: 色の番号） */
   tanzaku: Keepsake[];
+  /** スナック conico のカウンターに置かれたドリンク */
+  drinks: Drink[];
   records: Partial<Record<SeatId, PersonalRecord>>;
 }
 
@@ -110,6 +127,7 @@ export type Action =
   | { type: 'addScrap'; scrap: Keepsake }
   | { type: 'tieOmikuji'; knot: Keepsake }
   | { type: 'hangTanzaku'; strip: Keepsake }
+  | { type: 'orderDrink'; drink: Drink }
   | { type: 'updateRecord'; seat: SeatId; patch: Partial<PersonalRecord> }
   | { type: 'reset'; at: number }
   /** 状態は変えず、全員の画面で同じ演出だけを起こす（焚き火をつつく、ランタンに触れる など） */
