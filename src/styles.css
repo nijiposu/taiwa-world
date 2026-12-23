@@ -1527,7 +1527,7 @@ button:disabled { cursor: default; }
 .conico-glass-art { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 8px rgba(255, 220, 160, 0.25)); }
 .conico-glass:hover .conico-glass-art, .conico-glass.is-open .conico-glass-art { filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 12px rgba(255, 230, 180, 0.7)); }
 .conico-liquid { transform-box: fill-box; transform-origin: 50% 100%; }
-.conico-liquid.is-pouring { animation: pour 1.4s ease-out both; }
+.conico-liquid.is-pouring { animation: pour 2.4s ease-out 1s both; }
 @keyframes pour { from { transform: scaleY(0.02); } }
 .conico-bubble { animation: bubble 2.1s ease-in infinite; }
 @keyframes bubble { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: 0.9; } 100% { transform: translateY(-30px); opacity: 0; } }

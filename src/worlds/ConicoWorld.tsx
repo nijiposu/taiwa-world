@@ -234,13 +234,20 @@ export function ConicoWorld() {
     if (!last) return;
     setOpen(last.id);
     setPouring(last.id);
-    sound.pour(1.3);
-    window.setTimeout(() => sound.clink(0.6), 1500);
-    const t1 = window.setTimeout(() => setPouring((p) => (p === last.id ? null : p)), 1600);
+    // 氷を入れて → カクテルはかき混ぜる／ほかは炭酸を注ぐ → 最後にグラスが鳴る
+    if (!sound.sample('conico', 'ice', 0.9)) sound.clink(0.5, 3);
+    const t0 = window.setTimeout(() => {
+      const ok = last.glass === 'cocktail' ? sound.sample('conico', 'stir', 0.9) : sound.sample('conico', 'soda', 0.9);
+      if (!ok) sound.pour(1.3);
+    }, 1100);
+    const t3 = window.setTimeout(() => sound.clink(0.6), 3600);
+    const t1 = window.setTimeout(() => setPouring((p) => (p === last.id ? null : p)), 3500);
     const t2 = window.setTimeout(() => setOpen((cur) => (cur === last.id ? null : cur)), 6000);
     return () => {
+      window.clearTimeout(t0);
       window.clearTimeout(t1);
       window.clearTimeout(t2);
+      window.clearTimeout(t3);
     };
   }, [drinks]);
 

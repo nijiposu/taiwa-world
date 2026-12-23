@@ -58,11 +58,20 @@ export const worldAssets: Record<WorldId, WorldAssets> = {
     // 「まだ勇者じゃない夜」：スナック conico の前の、夕暮れの坂道（集合場所）
     thumb: 'assets/conico/storefront.webp',
     scenes: { path: 'assets/conico/sakamichi.webp' },
+    // 曲「坂の下の灯り」
+    ambient: 'assets/conico/ambient-sakamichi.mp3',
   },
   conico: {
     // 「まだ勇者じゃない夜」：スナック conico の店内
     thumb: 'assets/conico/inside.webp',
     scenes: { path: 'assets/conico/inside.webp' },
+    // 曲「酒場《conico》」
+    ambient: 'assets/conico/ambient.mp3',
+    sfx: {
+      ice: 'assets/conico/sfx-ice.mp3',
+      soda: 'assets/conico/sfx-soda.mp3',
+      stir: 'assets/conico/sfx-stir.mp3',
+    },
   },
   torii: {
     // ちえさんの「ほどきへの鳥居」の絵（灯籠祭の三か条と、巫女の未来）
