@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { sound } from '../audio/sound';
 import { assetUrl, worldAssets } from '../config/assets';
 import { workLink } from '../config/links';
-import { ATLAS, MAP_IMAGE, MAP_LABELS, MAP_SPOTS, SPOT_OFFSET, type AtlasRegion } from '../data/atlas';
+import { ATLAS, MAP_IMAGE, MAP_LABELS, MAP_PINS, MAP_SPOTS, SPOT_OFFSET, type AtlasRegion } from '../data/atlas';
 import { WORLDS } from '../data/worlds';
 import { seeded } from '../engine/Scene';
 import { useDispatch, useMe, useSession } from '../state/RoomContext';
@@ -264,9 +264,16 @@ export function WorldAtlas({ onClose }: { onClose: () => void }) {
                       }}
                       onDoubleClick={() => canTravel && id !== world && go(id)}
                     >
-                      <span className="atlas__pin" aria-hidden>
-                        <i>{been ? '✓' : ''}</i>
-                      </span>
+                      {MAP_PINS[id] ? (
+                        <span className="atlas__pin atlas__pin--photo" aria-hidden>
+                          <img src={assetUrl(MAP_PINS[id]!)} alt="" draggable={false} />
+                          {been && <b>✓</b>}
+                        </span>
+                      ) : (
+                        <span className="atlas__pin" aria-hidden>
+                          <i>{been ? '✓' : ''}</i>
+                        </span>
+                      )}
                       <span className="atlas__label">{WORLDS[id].name}</span>
                     </button>
                   );

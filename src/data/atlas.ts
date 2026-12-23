@@ -55,13 +55,17 @@ export const MAP_SPOTS: Partial<Record<WorldId, [number, number]>> = {
   nagori: [870, 300],
   furin: [405, 235],
   sakamichi: [1365, 345],
-  conico: [1450, 410],
+  conico: [1465, 440],
   torii: [330, 290],
   lantern: [215, 215],
 };
+/** 地図のピンに入れる小さな絵（各場所の絵を丸く切りぬいたもの） */
+export const MAP_PINS: Partial<Record<WorldId, string>> = Object.fromEntries(
+  (['campfire', 'nagori', 'furin', 'torii', 'lantern', 'sakamichi', 'conico'] as WorldId[]).map((w) => [w, `assets/atlas/pin-${w}.webp`]),
+);
 /** エリア名の札を置く位置（絵の上） */
 export const MAP_LABELS: Record<string, [number, number]> = {
   tree: [880, 712],
   wa: [270, 352],
-  yorimichi: [1465, 485],
+  yorimichi: [1460, 525],
 };

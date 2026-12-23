@@ -32,11 +32,14 @@ const FILM_MAX_MS = 12_000;
 
 type Glass = Drink['glass'];
 
-/** カウンターの中の店員さん（全身の絵を、カウンターの奥の線で切って、上半身だけ見せる） */
+/** カウンターの中の店員さん・コニコ（全身の絵を、カウンターの奥の線で切って、上半身だけ見せる） */
 const STAFF = 'assets/conico/staff.webp';
 /** 話しかけたときのことば */
 const STAFF_LINES = [
-  'いらっしゃいませ。今夜は、どんな一杯にしますか？',
+  'いらっしゃいませ。一杯目をお選びください。',
+  '今の自分に必要そうな一杯でも、ほんとはこうなりたい一杯でも大丈夫ですよ。',
+  'どの一杯を選んでも、夜はちゃんと進みます。',
+  '名前で選んでも、なんとなくでも大丈夫。',
   'まだ勇者じゃなくても、ここではみんな常連さんです。',
   'ここで言ったことは、朝には少し夢みたいになりますよ。',
   '今日もおつかれさま。よくここまで来ましたね。',
@@ -52,12 +55,20 @@ function doorBell() {
 
 /** 黒板のメニュー（絵に書かれている5つ） */
 export const MENU: { name: string; note: string; color: string; glass: Glass; garnish: string }[] = [
-  { name: '勇気のハイボール', note: '一歩目に、しゅわっと。', color: '#f2c14e', glass: 'high', garnish: '🍋' },
-  { name: 'なんとかなるカクテル', note: '今夜くらいは、なんとかなる。', color: '#f08a6c', glass: 'cocktail', garnish: '🍒' },
-  { name: '捨て札ジントニック', note: '手放したカードに、乾杯。', color: '#a9d8e8', glass: 'rock', garnish: '🍋' },
-  { name: '手にするモヒート', note: 'つかみたいものを、ひとつ。', color: '#9fdc9a', glass: 'high', garnish: '🌿' },
-  { name: '一年後のシャンメリー', note: '一年後のじぶんと、先に乾杯。', color: '#f5b8cf', glass: 'flute', garnish: '⭐' },
+  { name: '勇気のハイボール', note: 'ちゃんと始めたい夜に。', color: '#e9a640', glass: 'rock', garnish: '🍋' },
+  { name: 'なんとかなるカクテル', note: '肩の力を、少し抜きたい夜に。', color: '#8a64d0', glass: 'rock', garnish: '🍊' },
+  { name: '怖がりレモンサワー', note: '怖いまま、少し進みたい夜に。', color: '#f2d36a', glass: 'rock', garnish: '🍋' },
+  { name: 'まあいっか梅酒', note: '自分を少し許したい夜に。', color: '#c9822e', glass: 'rock', garnish: '' },
+  { name: '捨て札ジントニック', note: '持ちすぎたものを、少し置きたい夜に。', color: '#cfe4ea', glass: 'high', garnish: '🍋' },
+  { name: '手にするモヒート', note: '明日の小さな一歩を持ちたい夜に。', color: '#8fc56e', glass: 'high', garnish: '🌿' },
+  { name: '一年後のシャンメリー', note: '未来の自分に、少し会いたい夜に。', color: '#f0a8c0', glass: 'flute', garnish: '🌿' },
+  { name: 'ちいさな花灯ソーダ', note: 'ありがとうを、小さな灯りにする夜に。', color: '#b394e0', glass: 'high', garnish: '🌸' },
 ];
+/** メニュー表の絵（8つの枠を押して頼める）。枠の位置は絵の %（左, 上, 幅, 高さ） */
+const MENU_ART = 'assets/conico/menu.webp';
+const MENU_CELLS = MENU.map((_, i) => [3 + (i % 4) * 23.9, 31 + Math.floor(i / 4) * 26.8, 23, 25.5] as const);
+/** コニコのところで使うスタンプ */
+const STICKER = (n: string) => assetUrl(`assets/conico-ui/${n}.webp`);
 const COLORS = ['#f2c14e', '#f08a6c', '#e46a8c', '#b98ae6', '#7fb6f0', '#a9d8e8', '#9fdc9a', '#f5ede0'];
 const GLASSES: { id: Glass; label: string }[] = [
   { id: 'high', label: 'ロング' },
@@ -169,8 +180,9 @@ export function SakamichiWorld() {
     if (!v) return zoomIn();
     belled.current = false;
     v.currentTime = 0;
-    // 映像の音は使わない（扉のベルは別の音で鳴らす）
-    v.muted = true;
+    // 映像の音は、はじめの「ぎぃぃ」だけ（後半は消してある）。効果音の音量設定に合わせて大きめに
+    v.volume = Math.min(1, 0.25 + sound.sfxVolume * 5);
+    v.muted = !sound.enabled;
     setEntering(true);
     setFilm(true);
     arrive(FILM_MAX_MS);
@@ -290,17 +302,17 @@ export function ConicoWorld() {
   const [cheers, setCheers] = useState(0);
   const [piano, setPiano] = useState(0);
   // 店員さんのふきだし
-  const [say, setSay] = useState<{ key: number; text: string } | null>(null);
+  const [say, setSay] = useState<{ key: number; text: string; sticker?: string } | null>(null);
   const sayTimer = useRef(0);
-  const speak = (text: string, ms = 5200) => {
+  const speak = (text: string, ms = 5200, sticker?: string) => {
     const key = Date.now();
-    setSay({ key, text });
+    setSay({ key, text, sticker });
     window.clearTimeout(sayTimer.current);
     sayTimer.current = window.setTimeout(() => setSay(null), ms);
   };
   useEffect(() => {
     // 店に入ったら、ひとこと
-    const t = window.setTimeout(() => speak(STAFF_LINES[0]), 1600);
+    const t = window.setTimeout(() => speak(STAFF_LINES[0], 6000, 'flowers'), 1600);
     return () => {
       window.clearTimeout(t);
       window.clearTimeout(sayTimer.current);
@@ -333,7 +345,7 @@ export function ConicoWorld() {
     if (!last) return;
     setOpen(last.id);
     setPouring(last.id);
-    window.setTimeout(() => speak(`「${last.name}」、お待たせしました。`), 3700);
+    window.setTimeout(() => speak(`「${last.name}」、お待たせしました。`, 5200, last.menu === 7 ? 'flowers' : undefined), 3700);
     // 氷を入れて → カクテルはかき混ぜる／ほかは炭酸を注ぐ → 最後にグラスが鳴る
     if (!sound.sample('conico', 'ice', 0.9)) sound.clink(0.5, 3);
     const t0 = window.setTimeout(() => {
@@ -392,12 +404,14 @@ export function ConicoWorld() {
         className="conico-staff"
         style={{ left: '34%', top: '31%', width: '12.3%', height: '22%' }}
         onClick={() => dispatch({ type: 'fx', world: 'conico', fx: 'staff', value: 1 + Math.floor(Math.random() * (STAFF_LINES.length - 1)) })}
-        aria-label="店員さんに話しかける"
+        aria-label="コニコに話しかける"
       >
         <img src={assetUrl(STAFF)} alt="" draggable={false} />
       </button>
       {say && (
         <span key={say.key} className="conico-say" style={{ left: '38.5%', top: '33%' }} role="status">
+          {say.sticker && <img className="conico-say__sticker" src={STICKER(say.sticker)} alt="" aria-hidden />}
+          <small>コニコ</small>
           {say.text}
         </span>
       )}
@@ -453,6 +467,7 @@ export function ConicoWorld() {
         );
       })}
       {cheers > 0 && <span key={`c-${cheers}`} className="conico-cheers" style={{ left: '54%', top: '50%' }} aria-hidden />}
+      {cheers > 0 && <img key={`cs-${cheers}`} className="conico-sticker-pop" src={STICKER('cheers')} style={{ left: '50%', top: '40%' }} alt="" aria-hidden />}
     </>
   );
 
@@ -473,18 +488,32 @@ export function ConicoWorld() {
           <span aria-hidden>🍸</span> 一杯をつくる
         </button>
         <button className="chip" onClick={() => dispatch({ type: 'fx', world: 'conico', fx: 'cheers' })} disabled={latest.length === 0}>
-          <span aria-hidden>🥂</span> 乾杯
+          <img className="conico-chip-icon" src={STICKER('cheers')} alt="" aria-hidden /> 乾杯
         </button>
       </div>
 
       {panel === 'menu' && (
-        <div className="conico-panel" role="dialog" aria-label="ドリンクメニュー">
+        <div className="conico-panel conico-panel--menu" role="dialog" aria-label="今夜のドリンク">
           <header>
-            <b>Drink Menu</b>
+            <b>今夜のドリンク</b>
             <button className="conico-panel__close" onClick={() => setPanel(null)} aria-label="とじる">
               ×
             </button>
           </header>
+          {/* 広い画面：メニュー表の絵をそのまま。枠を押すと頼める */}
+          <div className="conico-menu-art">
+            <img src={assetUrl(MENU_ART)} alt="酒場《Conico》今夜のドリンク" draggable={false} />
+            {MENU.map((m, i) => (
+              <button
+                key={m.name}
+                className="conico-menu-art__cell"
+                style={{ left: `${MENU_CELLS[i][0]}%`, top: `${MENU_CELLS[i][1]}%`, width: `${MENU_CELLS[i][2]}%`, height: `${MENU_CELLS[i][3]}%` }}
+                onClick={() => order({ menu: i, ...m })}
+                aria-label={m.name}
+              />
+            ))}
+          </div>
+          {/* せまい画面：文字のリスト */}
           <ul className="conico-menu">
             {MENU.map((m, i) => (
               <li key={m.name}>
@@ -493,16 +522,23 @@ export function ConicoWorld() {
                     <GlassArt glass={m.glass} color={m.color} garnish={m.garnish} />
                   </span>
                   <span className="conico-menu__text">
-                    <b>{m.name}</b>
+                    <b>
+                      <em>{String(i + 1).padStart(2, '0')}</em> {m.name}
+                    </b>
                     <small>{m.note}</small>
                   </span>
                 </button>
               </li>
             ))}
           </ul>
-          <button className="conico-panel__switch" onClick={() => setPanel('make')}>
-            メニューにない一杯を、つくる →
-          </button>
+          <div className="conico-panel__row">
+            <button className="conico-panel__switch" onClick={() => { const i = Math.floor(Math.random() * MENU.length); order({ menu: i, ...MENU[i] }); }}>
+              なんとなく、おまかせで
+            </button>
+            <button className="conico-panel__switch" onClick={() => setPanel('make')}>
+              メニューにない一杯を、つくる →
+            </button>
+          </div>
         </div>
       )}
 

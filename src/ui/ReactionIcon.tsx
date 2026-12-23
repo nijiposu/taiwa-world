@@ -10,6 +10,14 @@ const NAGORI_STAMPS: Record<ReactionId, string> = {
   other: 'assets/nagori-ui/stamp-sprout.webp',
 };
 
+/** コニコのスタンプ（よりみちのエリアで使う） */
+const CONICO_STAMPS: Record<ReactionId, string> = {
+  empathy: 'assets/conico-ui/heart.webp',
+  more: 'assets/conico-ui/ear.webp',
+  speak: 'assets/conico-ui/clap.webp',
+  other: 'assets/conico-ui/sprout.webp',
+};
+
 /**
  * リアクションの見た目を、いる世界に合わせて変える。
  * 樹のエリア：ナゴリの樹のスタンプ／灯籠祭：夜空のしずくの印／それ以外：絵文字
@@ -17,6 +25,9 @@ const NAGORI_STAMPS: Record<ReactionId, string> = {
 export function ReactionIcon({ reaction, world }: { reaction: ReactionId; world: WorldId }) {
   if (world === 'campfire' || world === 'nagori') {
     return <img className="r-icon r-icon--stamp" src={assetUrl(NAGORI_STAMPS[reaction])} alt="" draggable={false} />;
+  }
+  if (world === 'sakamichi' || world === 'conico') {
+    return <img className="r-icon r-icon--stamp" src={assetUrl(CONICO_STAMPS[reaction])} alt="" draggable={false} />;
   }
   if (world === 'lantern') {
     // 灯籠祭：夜空のしずくの中に灯る印（ちえさんの作品の仕掛けは使わない）
