@@ -1725,3 +1725,8 @@ button:disabled { cursor: default; }
   position: absolute; right: 16px; bottom: calc(20px + var(--safe-b)); padding: 8px 16px; border-radius: 999px; font: inherit; font-size: 13px;
   color: #fff; background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(255, 255, 255, 0.35); backdrop-filter: blur(6px); cursor: pointer;
 }
+/* 時間とともに深くなる夜と、おわりぎわの白み */
+.night-sky { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.night-sky > div { position: absolute; inset: 0; transition: opacity 20s linear; }
+.night-sky__deep { background: linear-gradient(180deg, #1c1846 0%, #2a2260 45%, #3a2a5a 100%); mix-blend-mode: multiply; }
+.night-sky__dawn { background: linear-gradient(180deg, rgba(255, 196, 214, 0.75) 0%, rgba(214, 196, 255, 0.35) 22%, transparent 45%); mix-blend-mode: soft-light; }
