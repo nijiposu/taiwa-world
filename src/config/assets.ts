@@ -71,6 +71,8 @@ export const worldAssets: Record<WorldId, WorldAssets> = {
       ice: 'assets/conico/sfx-ice.mp3',
       soda: 'assets/conico/sfx-soda.mp3',
       stir: 'assets/conico/sfx-stir.mp3',
+      // 扉をあけるベル
+      door: 'assets/conico/sfx-door.mp3',
     },
   },
   torii: {

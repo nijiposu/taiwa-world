@@ -26,11 +26,16 @@ const ENTER_MS = 3600;
 const DOOR_FILM = 'assets/conico/door.mp4';
 const DOOR_POSTER = 'assets/conico/door-poster.jpg';
 /** 映像の中で扉がひらく時刻（秒）。ここでベルを鳴らす */
-const DOOR_OPENS_AT = 4.2;
+const DOOR_OPENS_AT = 3.15;
 /** 映像が詰まっても、これだけたったら店に入る */
 const FILM_MAX_MS = 12_000;
 
 type Glass = Drink['glass'];
+
+/** 扉のベル（素材の音。無ければ合成のカランコロン） */
+function doorBell() {
+  if (!sound.sample('conico', 'door', 1)) sound.doorBell();
+}
 
 /** 黒板のメニュー（絵に書かれている5つ） */
 export const MENU: { name: string; note: string; color: string; glass: Glass; garnish: string }[] = [
@@ -116,6 +121,11 @@ export function SakamichiWorld() {
   const [hint, setHint] = useState(false);
   const timer = useRef(0);
   useEffect(() => () => window.clearTimeout(timer.current), []);
+  // 扉のベルは映像に合わせて鳴らすので、先に読みこんでおく
+  useEffect(() => {
+    const file = worldAssets.conico.sfx?.door;
+    if (file) void fetch(assetUrl(file)).catch(() => undefined);
+  }, []);
 
   useActionEffect((action) => {
     if (action.type !== 'fx' || action.world !== 'sakamichi') return;
@@ -136,7 +146,7 @@ export function SakamichiWorld() {
   const zoomIn = () => {
     setFilm(false);
     setEntering(true);
-    window.setTimeout(() => sound.doorBell(), 1100);
+    window.setTimeout(() => doorBell(), 1100);
     window.setTimeout(() => sound.whoosh(), 2300);
     arrive(ENTER_MS);
   };
@@ -234,7 +244,7 @@ export function SakamichiWorld() {
         onTimeUpdate={(e) => {
           if (!belled.current && e.currentTarget.currentTime > DOOR_OPENS_AT) {
             belled.current = true;
-            sound.doorBell();
+            doorBell();
           }
         }}
         onEnded={() => arrive(0)}
