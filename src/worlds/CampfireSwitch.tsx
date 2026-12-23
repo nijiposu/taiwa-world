@@ -7,18 +7,22 @@ import { HearthWorld } from './HearthWorld';
 const HIROBA = worldAssets.campfire.scenes?.hiroba;
 /** 3Dの焚き火（three.js）は、選んだ人だけ読みこむ */
 const Hearth3DWorld = lazy(() => import('./hearth3d/Hearth3DWorld'));
-const KEY = 'taiwa:hearth3d';
+/** 一周の映像で見まわす広場 */
+const OrbitWorld = lazy(() => import('./orbit/OrbitWorld'));
+const KEY = 'taiwa:campfire-view';
+type View = 'picture' | 'orbit' | '3d';
 
 /** 森の広場の絵が置かれていればそれを舞台に、無ければコードで描いた焚き火にする。3Dは、ためしに切りかえられる */
 export function CampfireWorld() {
   const me = useMe();
   const dispatch = useDispatch();
   const [ok, setOk] = useState<boolean | null>(HIROBA ? null : false);
-  const [three, setThree] = useState(() => {
+  const [view, setView] = useState<View>(() => {
     try {
-      return localStorage.getItem(KEY) === '1';
+      const v = localStorage.getItem(KEY);
+      return v === 'orbit' || v === '3d' ? v : 'picture';
     } catch {
-      return false;
+      return 'picture';
     }
   });
 
@@ -30,24 +34,20 @@ export function CampfireWorld() {
     img.src = assetUrl(HIROBA);
   }, []);
 
-  const toggle = () => {
-    setThree((t) => {
-      try {
-        localStorage.setItem(KEY, t ? '0' : '1');
-      } catch {
-        /* 保存できなくても切りかえはする */
-      }
-      return !t;
-    });
+  const choose = (v: View) => {
+    setView(v);
+    try {
+      localStorage.setItem(KEY, v);
+    } catch {
+      /* 保存できなくても切りかえはする */
+    }
   };
 
   if (ok === null) return <div className="world world--campfire" />;
   return (
     <>
-      {three ? (
-        <Suspense fallback={<div className="world world--campfire" />}>
-          <Hearth3DWorld />
-        </Suspense>
+      {view !== 'picture' ? (
+        <Suspense fallback={<div className="world world--campfire" />}>{view === 'orbit' ? <OrbitWorld /> : <Hearth3DWorld />}</Suspense>
       ) : ok ? (
         <HearthWorld />
       ) : (
@@ -60,9 +60,20 @@ export function CampfireWorld() {
             <span aria-hidden>🌳</span> ナゴリの樹へ、みんなで行く
           </button>
         )}
-        <button className="chip hearth3d-toggle" onClick={toggle}>
-          <span aria-hidden>{three ? '🖼️' : '🧊'}</span> {three ? '絵で見る' : '3Dで見る（ためし）'}
-        </button>
+        {view === 'picture' ? (
+          <>
+            <button className="chip" onClick={() => choose('orbit')}>
+              <span aria-hidden>🎥</span> 見まわす（ためし）
+            </button>
+            <button className="chip" onClick={() => choose('3d')}>
+              <span aria-hidden>🧊</span> 3D（ためし）
+            </button>
+          </>
+        ) : (
+          <button className="chip" onClick={() => choose('picture')}>
+            <span aria-hidden>🖼️</span> 絵で見る
+          </button>
+        )}
       </div>
     </>
   );

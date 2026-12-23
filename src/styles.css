@@ -1725,3 +1725,24 @@ button:disabled { cursor: default; }
   position: absolute; right: 16px; bottom: calc(20px + var(--safe-b)); padding: 8px 16px; border-radius: 999px; font: inherit; font-size: 13px;
   color: #fff; background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(255, 255, 255, 0.35); backdrop-filter: blur(6px); cursor: pointer;
 }
+/* 焚き火の広場・見まわす（一周の映像） */
+.orbit { overflow: hidden; background: #0c0a14; touch-action: pan-y; cursor: grab; }
+.orbit:active { cursor: grabbing; }
+.orbit__film { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.orbit__fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+.orbit__glow {
+  position: absolute; left: 0; top: 0; border-radius: 50%; pointer-events: none; z-index: 3; mix-blend-mode: screen;
+  background: radial-gradient(closest-side, rgba(255, 200, 120, 0.85), rgba(255, 140, 60, 0.35) 45%, transparent 75%);
+}
+.orbit-seat { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; pointer-events: none; will-change: transform, opacity; }
+.orbit-seat__top { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-bottom: 2px; }
+.orbit-seat__body { pointer-events: auto; border: 0; padding: 0; background: none; cursor: pointer; height: var(--h, 120px); animation: seat-hop 0.6s cubic-bezier(.3,1.8,.5,1); }
+.orbit-seat__body img { height: 100%; width: auto; display: block; filter: brightness(var(--dim, 1)) drop-shadow(0 6px 6px rgba(0, 0, 0, 0.45)) drop-shadow(0 0 10px rgba(255, 170, 90, 0.3)); }
+.orbit-seat.is-flip .orbit-seat__body img { transform: scaleX(-1); }
+.orbit-seat.is-speaking .hearth3d__name { box-shadow: 0 0 0 2px rgba(140, 230, 160, 0.8), 0 0 16px rgba(140, 230, 160, 0.6); }
+.orbit-seat.is-me .hearth3d__name { border-color: rgba(255, 210, 140, 0.7); }
+.orbit-seat.is-away { filter: grayscale(0.7) brightness(0.7); }
+.orbit__hint {
+  position: absolute; left: 50%; top: 18%; transform: translateX(-50%); margin: 0; padding: 8px 16px; border-radius: 999px; z-index: 6;
+  background: rgba(10, 8, 20, 0.6); color: #fff6e8; font-size: 13px; white-space: nowrap; pointer-events: none; animation: hint-fade 6s ease both;
+}
