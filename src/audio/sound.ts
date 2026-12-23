@@ -183,7 +183,13 @@ class SoundEngine {
         bed.gain.linearRampToValueAtTime(0.025 + Math.random() * 0.05, t + 1.2);
         if (Math.random() < 0.07) {
           const n = Math.random() < 0.3 ? 3 : 1;
-          for (let i = 0; i < n; i++) this.glassNote(out, FURIN_SCALE[Math.floor(Math.random() * FURIN_SCALE.length)], 0.5, Math.random() * 2 - 1, i * (0.12 + Math.random() * 0.2));
+          {
+            // どこか一か所のまわりで鳴る（すぐそば〜参道の奥）
+            const pan = Math.random() * 2 - 1;
+            const far = Math.random();
+            for (let i = 0; i < n; i++)
+              this.glassNote(out, FURIN_SCALE[Math.floor(Math.random() * FURIN_SCALE.length)], 0.5, pan + (Math.random() - 0.5) * 0.3, i * (0.12 + Math.random() * 0.2), far, Math.random());
+          }
         }
       }
       // 灯籠祭は、湖の水音と遠くの虫の声だけ（ちえさんの作品の音はネタバレになるので使わない）
@@ -242,28 +248,92 @@ class SoundEngine {
     this.tone(dest, base * 5.4, 0.6, 0.015 * volume);
   }
 
-  /** ガラスの風鈴の一音。高い倍音が少しずれて、長く残る */
-  private glassNote(out: AudioNode, freq: number, volume: number, pan = 0, at = 0) {
+  /** 風鈴の小道の響き（トンネルの奥へ返っていく、短いこだま）。遠い音ほど多く送る */
+  private halls = new WeakMap<AudioNode, GainNode>();
+  private hallFor(out: AudioNode) {
     const ctx = this.ctx!;
-    let dest: AudioNode = out;
-    if (ctx.createStereoPanner) {
-      const p = ctx.createStereoPanner();
-      p.pan.value = Math.max(-1, Math.min(1, pan));
-      p.connect(out);
-      dest = p;
+    const have = this.halls.get(out);
+    if (have) return have;
+    const input = ctx.createGain();
+    const d1 = ctx.createDelay(1);
+    const d2 = ctx.createDelay(1);
+    d1.delayTime.value = 0.137;
+    d2.delayTime.value = 0.211;
+    const fb = ctx.createGain();
+    fb.gain.value = 0.42;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 2600;
+    input.connect(d1);
+    input.connect(d2);
+    d1.connect(lp);
+    d2.connect(lp);
+    lp.connect(fb);
+    fb.connect(d1);
+    const wet = ctx.createGain();
+    wet.gain.value = 0.55;
+    lp.connect(wet).connect(out);
+    this.halls.set(out, input);
+    return input;
+  }
+
+  /**
+   * ガラスの風鈴の一音。高い倍音が少しずれて、長く残る。
+   * pan は左右（-1..1）、far は遠さ（0 = すぐそば、1 = 参道の奥）、up は頭上の高さ（0..1）。
+   * イヤホンで聞くと、音がまわりの決まった場所から鳴る（HRTF）。
+   */
+  private glassNote(out: AudioNode, freq: number, volume: number, pan = 0, at = 0, far = 0.3, up = 0.6) {
+    const ctx = this.ctx!;
+    const p = Math.max(-1, Math.min(1, pan));
+    // 遠い音は、こもって小さく、響きが多い
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 12000 - far * 8500;
+    if (ctx.createPanner) {
+      const s = ctx.createPanner();
+      s.panningModel = 'HRTF';
+      s.distanceModel = 'inverse';
+      s.refDistance = 1;
+      s.rolloffFactor = 0.9;
+      const z = -(0.4 + far * 7);
+      const x = p * (2.2 - far * 1.6);
+      const y = 0.3 + up * 1.6 * (1 - far * 0.7);
+      if (s.positionX) {
+        s.positionX.value = x;
+        s.positionY.value = y;
+        s.positionZ.value = z;
+      } else {
+        s.setPosition(x, y, z);
+      }
+      s.connect(out);
+      lp.connect(s);
+    } else if (ctx.createStereoPanner) {
+      const s = ctx.createStereoPanner();
+      s.pan.value = p * (1 - far * 0.7);
+      s.connect(out);
+      lp.connect(s);
+    } else {
+      lp.connect(out);
     }
+    const send = ctx.createGain();
+    send.gain.value = 0.12 + far * 0.5;
+    send.connect(this.hallFor(out));
+    lp.connect(send);
+    const dest = lp;
+    // 近い音は少し大きく（距離の減衰を足し引きして、近すぎても遠すぎても聞こえるように）
+    volume *= 1.6 + far * 1.6;
     this.tone(dest, freq, 3.2, 0.1 * volume, 'sine', at);
     this.tone(dest, freq * 1.006, 2.4, 0.05 * volume, 'sine', at);
     this.tone(dest, freq * 2.92, 1.1, 0.03 * volume, 'sine', at);
     this.tone(dest, freq * 5.1, 0.35, 0.02 * volume, 'triangle', at);
   }
 
-  /** 風鈴をひとつ鳴らす。u（0..1、絵の左右）で音の高さと左右が決まる */
-  glass(u = 0.5, volume = 1) {
+  /** 風鈴をひとつ鳴らす。u（0..1、絵の左右）で音の高さと左右、far で遠さ、v（絵の上下）で高さが決まる */
+  glass(u = 0.5, volume = 1, far = 0.3, v = 0.3) {
     if (!this.enabled || !this.ensure() || !this.master) return;
     const i = Math.min(FURIN_SCALE.length - 1, Math.floor(u * FURIN_SCALE.length));
     const jitter = Math.random() < 0.5 ? 0 : 1;
-    this.glassNote(this.master, FURIN_SCALE[Math.max(0, i - jitter)], volume, u * 2 - 1);
+    this.glassNote(this.master, FURIN_SCALE[Math.max(0, i - jitter)], volume, u * 2 - 1, 0, far, 1 - Math.min(1, v / 0.6));
   }
 
   /** 風がふきぬける：手前から奥へ、たくさんの風鈴が少しずつずれて鳴る */
@@ -290,8 +360,8 @@ class SoundEngine {
       const k = i / count;
       const at = k * seconds + Math.random() * 0.25;
       // 手前（大きく、左右に広い）から奥（小さく、まん中）へ
-      const pan = (Math.random() < 0.5 ? -1 : 1) * (1 - k) * (0.4 + Math.random() * 0.6);
-      this.glassNote(this.master, FURIN_SCALE[Math.floor(Math.random() * FURIN_SCALE.length)], volume * (1 - k * 0.6), pan, at);
+      const pan = (Math.random() < 0.5 ? -1 : 1) * (0.4 + Math.random() * 0.6);
+      this.glassNote(this.master, FURIN_SCALE[Math.floor(Math.random() * FURIN_SCALE.length)], volume * (1 - k * 0.4), pan, at, k * 0.95, Math.random());
     }
   }
 

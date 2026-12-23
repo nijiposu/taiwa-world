@@ -5,6 +5,7 @@ import { displayName } from '../data/seats';
 import { keepsake } from '../state/actions';
 import { useActionEffect, useDispatch, useMe, useSession } from '../state/RoomContext';
 import type { AmbientScene } from './AmbientScene';
+import { DepthPicture, askTiltPermission, nearness, tiltNeedsPermission } from './DepthPicture';
 import { ImageWorld } from './ImageWorld';
 
 const PATH = worldAssets.furin.scenes?.path;
@@ -17,6 +18,10 @@ export const FURIN_ASPECT = 1672 / 941;
 
 /** 参道の奥の鳥居（絵の中の位置、%）。風はここへ吸いこまれていく */
 const GATE: [number, number] = [49.4, 66];
+/** 奥行きの中心（参道の消失点、0..1） */
+const VP: [number, number] = [0.494, 0.63];
+/** 絵の中の位置（%）の手前さ。奥行きのずれと、音の遠さに使う */
+const near = (x: number, y: number) => nearness(x / 100, y / 100, VP, FURIN_ASPECT);
 
 /** 絵の中の風鈴のおおよその位置（%）。風がふくと、手前から奥へ順にきらめく */
 const CHIMES: [number, number][] = [
@@ -59,6 +64,8 @@ export function FurinWorld() {
   const strips = useSession((s) => s.tanzaku ?? []);
   const [scene, setScene] = useState<AmbientScene | null>(null);
   const [rings, setRings] = useState<Ring[]>([]);
+  // iPhone は、傾けて奥行きを見るのに一度だけ許可がいる
+  const [needTilt, setNeedTilt] = useState(() => tiltNeedsPermission());
   const [wind, setWind] = useState<{ key: number; strength: number } | null>(null);
   const [writing, setWriting] = useState(false);
   const [text, setText] = useState('');
@@ -85,7 +92,7 @@ export function FurinWorld() {
     const last = fresh[fresh.length - 1];
     if (!last) return;
     setOpen(last.id);
-    sound.glass(0.5, 0.5);
+    sound.glass(0.5, 0.5, 0.1, 0.3);
     const t = window.setTimeout(() => setOpen((cur) => (cur === last.id ? null : cur)), 6000);
     return () => window.clearTimeout(t);
   }, [strips]);
@@ -112,7 +119,7 @@ export function FurinWorld() {
       setRings((rs) => [...rs.slice(-7), ring]);
       window.setTimeout(() => setRings((rs) => rs.filter((r) => r.key !== ring.key)), 1700);
       sceneRef.current?.burst(action.u, action.v, ring.hue, 14, 0.5);
-      sound.glass(action.u, 0.9);
+      sound.glass(action.u, 0.9, 1 - nearness(action.u, action.v, VP, FURIN_ASPECT), action.v);
     }
     if (action.fx === 'wind') blow(1, 14, 2.8, 0.75);
     if (action.fx === 'walk') void playFilm();
@@ -189,6 +196,7 @@ export function FurinWorld() {
 
   const stage = (
     <>
+      {PATH && <DepthPicture src={PATH} vp={VP} aspect={FURIN_ASPECT} />}
       {/* 風鈴の天井：どこに触れても、そこの風鈴が鳴る */}
       <button className="furin-sky" onClick={ring} aria-label="風鈴に触れる" />
       {/* 奥の鳥居 */}
@@ -204,6 +212,7 @@ export function FurinWorld() {
             style={{
               left: `${c[0]}%`,
               top: `${c[1]}%`,
+              ['--d' as string]: near(c[0], c[1]).toFixed(2),
               animationDelay: `${depthOf(c) * 2.2 + Math.random() * 0.25}s`,
               ['--s' as string]: String(1 - depthOf(c) * 0.6),
               ['--a' as string]: String(Math.min(1, 0.5 + wind.strength * 0.5)),
@@ -212,7 +221,7 @@ export function FurinWorld() {
           />
         ))}
       {rings.map((r) => (
-        <span key={r.key} className="furin-ring" style={{ left: `${r.u * 100}%`, top: `${r.v * 100}%`, ['--h' as string]: String(r.hue) }} aria-hidden />
+        <span key={r.key} className="furin-ring" style={{ left: `${r.u * 100}%`, top: `${r.v * 100}%`, ['--h' as string]: String(r.hue), ['--d' as string]: near(r.u * 100, r.v * 100).toFixed(2) }} aria-hidden />
       ))}
 
       {/* 吊るされた短冊 */}
@@ -223,7 +232,7 @@ export function FurinWorld() {
           <button
             key={s.id}
             className={`furin-strip ${open === s.id ? 'is-open' : ''} ${wind ? 'is-windy' : ''}`}
-            style={{ left: `${p.left}%`, top: `${p.top}%`, ['--c' as string]: TANZAKU_COLORS[s.y % TANZAKU_COLORS.length], animationDelay: `${(s.x * 7) % 3}s` }}
+            style={{ left: `${p.left}%`, top: `${p.top}%`, ['--d' as string]: near(p.left, p.top).toFixed(2), ['--c' as string]: TANZAKU_COLORS[s.y % TANZAKU_COLORS.length], animationDelay: `${(s.x * 7) % 3}s` }}
             onClick={() => setOpen((cur) => (cur === s.id ? null : s.id))}
             aria-label={`${name}さんの短冊`}
           >
@@ -278,6 +287,11 @@ export function FurinWorld() {
         <button className="chip furin-tools__wind" onClick={() => dispatch({ type: 'fx', world: 'furin', fx: 'wind' })}>
           <span aria-hidden>🎐</span> 風をおくる
         </button>
+        {needTilt && (
+          <button className="chip" onClick={() => void askTiltPermission().then(() => setNeedTilt(false))}>
+            <span aria-hidden>📱</span> 傾けて見る
+          </button>
+        )}
         <button className={`chip ${writing ? 'is-on' : ''}`} onClick={() => setWriting((w) => !w)} aria-expanded={writing}>
           <span aria-hidden>🏷️</span> 短冊を吊るす
         </button>

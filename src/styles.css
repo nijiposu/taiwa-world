@@ -1442,3 +1442,9 @@ button:disabled { cursor: default; }
 .furin-film.is-ending { opacity: 1; filter: brightness(1.6) saturate(0.8); }
 .room:has(.furin-film.is-playing) .reactions, .room:has(.furin-film.is-playing) .people,
 .room:has(.furin-film.is-ending) .reactions, .room:has(.furin-film.is-ending) .people { opacity: 0; transition: opacity 0.6s; pointer-events: none; }
+/* 奥行きのある絵（傾けると手前が大きく動く）。上に置いた光や短冊も、同じだけずれる */
+.depth-picture { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.6s ease; pointer-events: none; }
+.depth-picture.is-ready { opacity: 1; }
+.furin__stage .furin-glint, .furin__stage .furin-ring, .furin__stage .furin-strip {
+  translate: calc(var(--px, 0px) * var(--d, 0)) calc(var(--py, 0px) * var(--d, 0));
+}
