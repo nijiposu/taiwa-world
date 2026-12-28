@@ -46,6 +46,57 @@ export function recordText(state: SessionState, seat: SeatId): string {
   return lines.join('\n');
 }
 
+/** 配信の時刻（mm:ss / h:mm:ss）。YouTube のコメントでは、押すとその場面に飛べる */
+function stamp(ms: number) {
+  const t = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(t / 3600);
+  const m = Math.floor((t % 3600) / 60);
+  const sec = String(t % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
+}
+
+/**
+ * YouTube に固定コメントとして残す、会ぜんたいの記録。
+ * ゲストの名前は出さない。offsetMin は「配信が会より何分早く始まったか」
+ */
+export function youtubeText(state: SessionState, offsetMin = 0): string {
+  const start = state.startedAt ?? Date.now();
+  const off = offsetMin * 60000;
+  const at = (t: number) => stamp(t - start + off);
+  const hosts = SEATS.filter((s) => s.role === 'host' && state.participants[s.seat]).map((s) => displayName(state.participants[s.seat]?.name, s.seat));
+  const guests = SEATS.filter((s) => s.role === 'guest' && state.participants[s.seat]).length;
+  // 場面の移りかわりと、話した問いを、時間の順に
+  const seen = new Set<string>();
+  const events: { t: number; line: string }[] = [];
+  state.visited.forEach((v, i) => {
+    if (i > 0 && state.visited[i - 1].world === v.world) return;
+    events.push({ t: v.at, line: `${WORLDS[v.world].name}` });
+  });
+  for (const h of state.history) {
+    if (seen.has(h.topic.text)) continue;
+    seen.add(h.topic.text);
+    events.push({ t: h.at, line: `　💬 ${h.topic.text}` });
+  }
+  events.sort((a, b) => a.t - b.t);
+  const words = [...state.leaves, ...state.lanterns, ...(state.knots ?? []), ...(state.tanzaku ?? [])].filter((k) => k.text).map((k) => k.text);
+  const reactions = Object.values(state.reactionCount ?? {}).reduce((a, b) => a + b, 0);
+  const lines = [
+    `🔥 ${APP_TITLE}　${dateLabel(start)}`,
+    ...(state.theme ? [`テーマ：${state.theme}`] : []),
+    '',
+    '📍 今日の道のり',
+    // 最初の行は 0:00 から始めると、YouTube がチャプターとして読みやすい
+    ...events.map((e, i) => `${i === 0 && !off ? '0:00' : at(e.t)} ${e.line}`),
+    ...(words.length ? ['', '🍃 残したことば', ...[...new Set(words)].map((w) => `・${w}`)] : []),
+    '',
+    `✨ 届いたリアクション：${reactions}こ`,
+    `🌱 参加：${[hosts.join('・'), guests ? `ゲスト${guests}名` : ''].filter(Boolean).join('／')}`,
+    '',
+    `▶ ${location.origin}${location.pathname}`,
+  ];
+  return lines.join('\n');
+}
+
 export function RecordSheet({ onClose }: { onClose: () => void }) {
   const me = useMe();
   const state = useSession((s) => s);
@@ -54,6 +105,8 @@ export function RecordSheet({ onClose }: { onClose: () => void }) {
   const defaultSeat: SeatId = me.role === 'guest' ? me.seat : (guests[0]?.seat ?? me.seat);
   const [seat, setSeat] = useState<SeatId>(defaultSeat);
   const [copied, setCopied] = useState(false);
+  const [ytCopied, setYtCopied] = useState(false);
+  const [ytOffset, setYtOffset] = useState(0);
   const [saving, setSaving] = useState(false);
   const rec = state.records[seat] ?? EMPTY_RECORD;
   const isHost = me.role === 'host';
@@ -161,6 +214,32 @@ export function RecordSheet({ onClose }: { onClose: () => void }) {
         >
           {copied ? 'コピーしました' : 'テキストをコピー'}
         </button>
+        {isHost && (
+          <span className="record__yt">
+            <button
+              className="btn"
+              title="会ぜんたいの道のり・問い・ことばを、YouTubeの固定コメント用にコピーします（ゲストの名前は入りません）"
+              onClick={async () => {
+                const t = youtubeText(state, ytOffset);
+                try {
+                  await navigator.clipboard.writeText(t);
+                  setYtCopied(true);
+                  window.setTimeout(() => setYtCopied(false), 1800);
+                } catch {
+                  download(new Blob([t], { type: 'text/plain;charset=utf-8' }), `YouTube固定コメント.txt`);
+                }
+                track('record', 'youtube');
+              }}
+            >
+              {ytCopied ? 'コピーしました' : 'YouTube固定コメント用にコピー'}
+            </button>
+            <label>
+              配信は会の
+              <input type="number" min={0} max={60} value={ytOffset} onChange={(e) => setYtOffset(Math.max(0, Number(e.target.value) || 0))} />
+              分前から
+            </label>
+          </span>
+        )}
         <button className="btn" onClick={() => window.print()}>
           印刷 / PDF
         </button>
