@@ -1,5 +1,4 @@
 import { FilmOverlay } from '../ui/FilmOverlay';
-import { NightSky } from '../ui/NightSky';
 import { useEffect, useRef, useState } from 'react';
 import { sound } from '../audio/sound';
 import { getPan, setPan } from '../engine/cover';
@@ -145,7 +144,6 @@ export function WorldStage() {
       onPointerCancel={() => (drag.current = null)}
     >
       <View key={shown} />
-      <NightSky world={shown} />
       {film && <FilmOverlay key={film.src} src={film.src} poster={film.poster} onDone={() => setFilm(null)} maxMs={11000} />}
       {hint && (
         <div className="pan-hint" aria-hidden>
