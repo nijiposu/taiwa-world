@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { NARRATIONS, fillName } from '../data/torii';
 import { useDispatch, useSession } from '../state/RoomContext';
+import { youtubeText } from './RecordSheet';
 import { Modal } from './Modal';
 import { useGuestNames } from './Narration';
 
@@ -13,6 +14,9 @@ export function HostMenu({ onClose, onPick }: { onClose: () => void; onPick: () 
   const world = useSession((s) => s.world);
   const guests = useGuestNames();
   const [narration, setNarration] = useState(NARRATIONS[0]);
+  const state = useSession((s) => s);
+  const [ytOffset, setYtOffset] = useState(0);
+  const [ytCopied, setYtCopied] = useState(false);
 
   return (
     <Modal title="進行メニュー" onClose={onClose}>
@@ -86,6 +90,31 @@ export function HostMenu({ onClose, onPick }: { onClose: () => void; onPick: () 
           >
             流す
           </button>
+        </div>
+      </div>
+      <div className="stack">
+        <span className="label">YouTubeの固定コメント（道のり・問い・ことばを、時刻つきで。ゲストの名前は入りません）</span>
+        <div className="form-row record__yt">
+          <button
+            className="btn"
+            onClick={async () => {
+              const t = youtubeText(state, ytOffset);
+              try {
+                await navigator.clipboard.writeText(t);
+                setYtCopied(true);
+                window.setTimeout(() => setYtCopied(false), 1800);
+              } catch {
+                window.prompt('コピーしてください', t);
+              }
+            }}
+          >
+            {ytCopied ? 'コピーしました' : '固定コメント用にコピー'}
+          </button>
+          <label>
+            配信は会の
+            <input type="number" min={0} max={60} value={ytOffset} onChange={(e) => setYtOffset(Math.max(0, Number(e.target.value) || 0))} />
+            分前から
+          </label>
         </div>
       </div>
       <div className="stack">

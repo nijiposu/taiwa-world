@@ -11,12 +11,9 @@ import { RoomStore } from './state/store';
 import type { Participant } from './state/types';
 import { safeStorage } from './state/util';
 import { Entry } from './ui/Entry';
-import { Help } from './ui/Help';
 import { HostMenu } from './ui/HostMenu';
 import { Participants } from './ui/Participants';
-import { ReactionBar } from './ui/ReactionBar';
 import { ReactionFloat } from './ui/ReactionFloat';
-import { RecordSheet } from './ui/RecordSheet';
 import { SpeakQueue } from './ui/SpeakQueue';
 import { PanelProvider, type Panel } from './ui/PanelContext';
 import { TopBar } from './ui/TopBar';
@@ -123,7 +120,17 @@ export function App() {
     store.setSeat(p.seat);
     store.dispatch({ type: 'join', participant: p });
     if (fromClick) track(TRIAL ? 'trial' : 'enter', TRIAL ? source() : p.role === 'host' ? 'ホスト' : 'ゲスト');
-    if (p.role === 'host' && !store.getState().startedAt) store.dispatch({ type: 'start', at: Date.now() });
+    if (p.role === 'host') {
+      // 主催がひとりで入ってきたら、新しい会のはじまり：時計を0分に戻す。
+      // 前の会から3時間以上たっていたら、お題や記録も片づけて、まっさらにする
+      const st = store.getState();
+      const alone = store.getOnline().every((x) => x === p.seat);
+      if (!st.startedAt) store.dispatch({ type: 'start', at: Date.now() });
+      else if (fromClick && alone) {
+        if (Date.now() - st.startedAt > 3 * 3600000) store.dispatch({ type: 'reset', at: Date.now() });
+        else store.dispatch({ type: 'start', at: Date.now() });
+      }
+    }
     setMe(p);
     setEntered(true);
     if (fromClick) {
@@ -178,28 +185,13 @@ export function App() {
             <SpeakQueue />
           </div>
           <ReactionFloat />
-          <ReactionBar />
         </div>
         <Narration />
         {intro && <FilmOverlay src="assets/campfire/arrive.mp4" poster="assets/campfire/arrive-poster.jpg" onDone={() => setIntro(false)} skip maxMs={15000} />}
         {!TRIAL && <VoiceGuide />}
         {panel === 'map' && <WorldAtlas onClose={close} />}
-        {panel === 'record' && <RecordSheet onClose={close} />}
         {panel === 'host' && <HostMenu onClose={close} onPick={() => setPanel('pick')} />}
         {panel === 'pick' && <TopicPicker onClose={close} />}
-        {panel === 'help' && (
-          <Help
-            onClose={close}
-            roomId={roomId}
-            onChangeSeat={() => {
-              store.dispatch({ type: 'leave', seat: me.seat });
-              store.setSeat(null);
-              safeStorage.remove('session', `taiwa:me:${roomId}`);
-              setEntered(false);
-              close();
-            }}
-          />
-        )}
       </div>
       </VoiceProvider>
       </PanelProvider>
