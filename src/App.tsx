@@ -13,6 +13,7 @@ import { safeStorage } from './state/util';
 import { Entry } from './ui/Entry';
 import { HostMenu } from './ui/HostMenu';
 import { Participants } from './ui/Participants';
+import { ReactionBar } from './ui/ReactionBar';
 import { ReactionFloat } from './ui/ReactionFloat';
 import { SpeakQueue } from './ui/SpeakQueue';
 import { PanelProvider, type Panel } from './ui/PanelContext';
@@ -180,6 +181,7 @@ export function App() {
         <WorldStage />
         <div className="hud">
           <TopBar open={setPanel} />
+          <ReactionBar />
           <Participants />
           <div className="hud__right">
             <SpeakQueue />

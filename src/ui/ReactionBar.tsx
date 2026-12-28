@@ -24,7 +24,7 @@ export function ReactionBar() {
   };
 
   return (
-    <nav className="reactions" aria-label="リアクション">
+    <nav className="reactions reactions--corner" aria-label="リアクション">
       {REACTIONS.map((r) => {
         const waiting = r.id === 'speak' && queued;
         return (

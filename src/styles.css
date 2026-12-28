@@ -1728,3 +1728,28 @@ button:disabled { cursor: default; }
 .record__yt { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .record__yt label { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; opacity: 0.8; }
 .record__yt input { width: 3.2em; padding: 4px 6px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.25); background: rgba(0,0,0,0.25); color: inherit; }
+/* リアクションは左上に、小さな丸いボタンだけ（配信の画面のじゃまにならないように）。名前は押す前に title で */
+.reactions.reactions--corner {
+  top: calc(60px + var(--safe-t, 0px)); bottom: auto; left: 16px; right: auto; transform: none;
+  flex-direction: row; justify-content: flex-start; gap: 6px; padding: 0;
+}
+.reactions--corner::before { display: none; }
+.reactions--corner .reaction { padding: 5px; gap: 0; border-radius: 999px; }
+.reactions--corner .reaction__label { display: none; }
+.reactions--corner .reaction__emoji { font-size: 18px; display: grid; place-items: center; width: 24px; height: 24px; }
+.reactions--corner .reaction__emoji img, .reactions--corner .reaction__emoji svg { width: 24px; height: 24px; }
+.reactions--corner .reaction.is-waiting { padding-right: 10px; }
+.reactions--corner .reaction.is-waiting .reaction__label { display: inline; font-size: 12px; margin-left: 4px; }
+.room:has(.reactions--corner) .people { margin-top: 44px; }
+@media (max-width: 760px) {
+  .reactions.reactions--corner { top: calc(48px + var(--safe-t, 0px)); left: 8px; gap: 4px; }
+  .room:has(.reactions--corner) .people { margin-top: 0; }
+}
+.reactions.reactions--corner .reaction { flex-direction: row; min-height: 0; height: 36px; min-width: 36px; justify-content: center; align-items: center; }
+@media (max-width: 760px) { .reactions.reactions--corner .reaction { height: 32px; min-width: 32px; padding: 4px; } }
+.reactions.reactions--corner .reaction { flex: 0 0 auto; width: auto; max-width: none; }
+@media (max-width: 760px) {
+  .reactions.reactions--corner { right: auto; }
+  .reactions--corner .reaction.is-waiting { padding-right: 4px; }
+  .reactions--corner .reaction.is-waiting .reaction__label { display: none; }
+}
