@@ -129,6 +129,10 @@ export function App() {
     if (fromClick) {
       // ホストがひとりで入ってきて、前の会の場所のままなら、焚き火の広場から始める
       const others = store.getOnline().filter((x) => x !== p.seat);
+      // ホストがひとりで入ったら、前の会のゲスト（もういない人）の名前は片づける
+      if (p.role === 'host' && others.length === 0) {
+        for (const g of ['guest1', 'guest2'] as const) if (store.getState().participants[g]) store.dispatch({ type: 'leave', seat: g });
+      }
       const fresh = p.role === 'host' && others.length === 0 && store.getState().world !== 'campfire';
       if (fresh) store.dispatch({ type: 'travel', world: 'campfire', at: Date.now() });
       if (fresh || store.getState().world === 'campfire') setIntro(true);

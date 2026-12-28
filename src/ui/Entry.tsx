@@ -30,9 +30,12 @@ export function Entry({
   const [avatar, setAvatar] = useState(initial?.avatar ?? info.defaultAvatar);
   const [copied, setCopied] = useState(false);
 
+  /** その席の前の人。ゲスト席は、いま入室中のときだけ（前の会のゲストの名前を出さない） */
+  const prevOf = (s: SeatId) => (SEAT_BY_ID[s].role === 'guest' && !online.includes(s) ? undefined : state.participants[s]);
+
   const chooseSeat = (s: SeatId) => {
     setSeat(s);
-    const prev = state.participants[s];
+    const prev = prevOf(s);
     setName(prev?.name ?? SEAT_BY_ID[s].defaultName);
     setAvatar(prev?.avatar ?? SEAT_BY_ID[s].defaultAvatar);
   };
@@ -64,7 +67,7 @@ export function Entry({
           <legend className="label">席をえらぶ</legend>
           {seats.map((s) => {
             const taken = online.includes(s.seat);
-            const p = state.participants[s.seat];
+            const p = prevOf(s.seat);
             return (
               <button
                 type="button"
